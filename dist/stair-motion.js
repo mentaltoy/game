@@ -8,12 +8,23 @@ const mix = (a,b,t) => a+(b-a)*t;
 const GATHER_TIME = .14;
 const TURN_RATE = 1/.34, TURN_ACCEL = TURN_RATE/.05;
 
+function contactLocked(state) {
+  return state.facing===1 ? state.supportLockedAscent : state.supportLockedDescent;
+}
+function stepRate(state) {
+  if(!contactLocked(state)) return state.baseRate;
+  return state.facing===1 ? state.ascentRate : state.descentRate;
+}
+
 export function createStairMotion({ nodes, height, facing = 1, index, stepDuration = .34,
-  supportLockedAscent = false, ascentStepDuration = .45, ascentGatherDuration = .32 }) {
+  supportLockedAscent = false, ascentStepDuration = .45, ascentGatherDuration = .32,
+  supportLockedDescent = false, descentStepDuration = .41, descentGatherDuration = .28 }) {
   if (!Array.isArray(nodes) || nodes.length < 2 || !Number.isFinite(height) || height <= 0
     || !Number.isFinite(stepDuration) || stepDuration <= 0
     || !Number.isFinite(ascentStepDuration) || ascentStepDuration <= 0
     || !Number.isFinite(ascentGatherDuration) || ascentGatherDuration <= 0
+    || !Number.isFinite(descentStepDuration) || descentStepDuration <= 0
+    || !Number.isFinite(descentGatherDuration) || descentGatherDuration <= 0
     || !nodes.every((node,i) => Number.isFinite(node?.x) && Number.isFinite(node?.y)
       && (!i || node.x > nodes[i-1].x && node.y <= nodes[i-1].y))) {
     throw new Error('Stair supports must run from lower left to upper right.');
@@ -22,15 +33,17 @@ export function createStairMotion({ nodes, height, facing = 1, index, stepDurati
   index ??= facing === 1 ? 0 : nodes.length-1;
   if (!Number.isInteger(index) || index < 0 || index >= nodes.length) throw new Error('Invalid stair entry support.');
   const points = nodes.map(node => ({ ...node })), point = points[index];
-  return {
+  const state={
     nodes: points, height, facing, index, x: point.x, floor: point.y,
     supportLockedAscent: !!supportLockedAscent, ascentGatherDuration,
-    baseRate: 1/stepDuration, ascentRate: 1/ascentStepDuration,
-    maxRate: supportLockedAscent && facing===1 ? 1/ascentStepDuration : 1/stepDuration,
+    supportLockedDescent: !!supportLockedDescent, descentGatherDuration,
+    baseRate: 1/stepDuration, ascentRate: 1/ascentStepDuration, descentRate: 1/descentStepDuration,
     rate: 0, stepCount: 0, supportFoot: 1,
     feet: [0,1].map(() => ({ x: point.x, y: point.y, nodeIndex:index, planted:true })),
     step: null, lastStep: null, gather: null, turn: null, mode:'idle', exitDirection:0
   };
+  state.maxRate=stepRate(state);
+  return state;
 }
 
 function swingFoot(from, to, progress, lift) {
@@ -44,11 +57,16 @@ function nextIsOutside(state, facing=state.facing) {
 }
 function startStep(state) {
   if(nextIsOutside(state)) return false;
+  const fromCollected=state.feet.every(foot=>foot.planted && foot.nodeIndex===state.index);
+  if(fromCollected && state.facing===-1 && state.supportLockedDescent) {
+    // At a turn both soles are already together. Pick the same stance foot
+    // as a through descent from the landing, even after a shorter climb.
+    state.supportFoot=1-(state.nodes.length-1-state.index)%2;
+  }
   const next=state.index+state.facing, movingFoot=1-state.supportFoot;
-  state.maxRate=state.supportLockedAscent && state.facing===1 ? state.ascentRate : state.baseRate;
+  state.maxRate=stepRate(state);
   state.step={ fromIndex:state.index, toIndex:next, progress:0, movingFoot,
-    footFrom:{...state.feet[movingFoot]},
-    fromCollected:state.feet.every(foot=>foot.planted && foot.nodeIndex===state.index) };
+    footFrom:{...state.feet[movingFoot]}, fromCollected };
   state.mode='stepping';
   return true;
 }
@@ -68,7 +86,9 @@ function startGather(state) {
   }
   // Capture the timing now: an input reversal during collection must not
   // retime the authored transition or change the moving foot's trajectory.
-  const duration=state.supportLockedAscent && state.facing===1 ? state.ascentGatherDuration : GATHER_TIME;
+  const duration=contactLocked(state)
+    ? (state.facing===1 ? state.ascentGatherDuration : state.descentGatherDuration)
+    : GATHER_TIME;
   state.gather={ elapsed:0, duration, movingFoot, from:{...foot} };
   state.mode='gathering';
 }
@@ -80,7 +100,7 @@ function finishStep(state, wanted) {
   state.feet[step.movingFoot]={ x:state.x,y:state.floor,nodeIndex:state.index,planted:true };
   state.step=null; state.stepCount++;
   if(wanted===state.facing && !nextIsOutside(state)) startStep(state);
-  else if(state.supportLockedAscent && state.facing===1 && !wanted && !nextIsOutside(state)) {
+  else if(contactLocked(state) && !wanted && !nextIsOutside(state)) {
     // Keep the just-landed split stance on an interior tread. A released
     // command must not replace the painted contact with a flat-ground idle.
     state.rate=0; state.mode='contact-hold';
@@ -156,6 +176,12 @@ export function getStairPose(state) {
   const ascending=state.supportLockedAscent && state.facing===1;
   const ascentProgress=ascending && state.step ? state.step.fromIndex+phase
     : ascending && state.lastStep?.stepTo>state.lastStep?.stepFrom ? state.index : null;
+  // Distance in treads from the top, independent of how many turns, stops or
+  // climbs preceded this step. Keep that landing beat through collection.
+  const descending=state.supportLockedDescent && state.facing===-1;
+  const fromTop=state.nodes.length-1-state.index;
+  const descentProgress=descending && state.step ? fromTop+phase
+    : descending && state.lastStep?.stepTo<state.lastStep?.stepFrom ? fromTop : null;
   return {
     x:state.x,floor:state.floor,height:state.height,facing:state.facing,
     speed,velocity:speed*state.facing,stepPhase:phase,cyclePhase,walkPhase:cyclePhase,
@@ -164,6 +190,7 @@ export function getStairPose(state) {
     feet:state.feet.map(foot=>({...foot})),supportFoot:state.supportFoot,
     stepFrom:state.step?.fromIndex??state.index,stepTo:state.step?.toIndex??state.index,
     index:state.index,supportLockedAscent:state.supportLockedAscent,ascentProgress,
+    supportLockedDescent:state.supportLockedDescent,descentProgress,
     stepFromCollected:state.step?.fromCollected??false,
     gatherProgress:state.gather?state.gather.elapsed/state.gather.duration:null,
     lastStep:state.lastStep?{...state.lastStep}:null,

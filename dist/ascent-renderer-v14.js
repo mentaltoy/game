@@ -197,7 +197,7 @@ export function createAscentRenderer({atlas,frames,transitionAtlas,transitionFra
       transitionReady:transitions.length>=6,downRenderer:legacyRenderer.source?.renderer},
     getPlacement:placement,
     prepareGroundPose(pose,options){return handoff.prepare(pose,options);},
-    getArtwork(pose){return placement(pose)?.id??'stair-refined-v9';},
+    getArtwork(pose){return placement(pose)?.id??legacyRenderer.getArtwork?.(pose)??'stair-refined-v9';},
     getFootprints(pose){const d=placement(pose);if(d?.kind==='painted')return [d.contact];const f=fallback(pose,d);return f.renderer.getFootprints(f.pose);},
     draw(ctx,pose,options={}) {
       const d=placement(pose);

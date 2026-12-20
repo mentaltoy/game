@@ -1,4 +1,10 @@
-# Direzione approvata da Nicola — integrazione salita V14, 7 novembre 2026
+# Interno 01 — discesa V15, 20 dicembre 2026
+
+La richiesta di Nicola di rivedere la discesa supera il precedente vincolo di conservare la V9. La V15 usa 25 figure intere nella stanza. La valutazione artistica di Nicola resta aperta. Per ripetere la prova partire da [in cima alla scala](https://isola-prototipo.vercel.app/?v=15&start=scala). Conservare la partenza normale senza il parametro start, la salita V14, il piano, il fondale e i comandi invisibili.
+
+Vedere le [misure della discesa](art/stairs-v15/README.md) e il [registro](releases/descent-v15.json). Controllare ancora i talloni durante lo scambio, il ritorno in discesa dopo una rotazione con appoggio sinistro e il ritorno alla salita V14. Le verifiche degli eventi touch sono simulate.
+
+## Storico della direzione approvata da Nicola — integrazione salita V14, 7 novembre 2026
 
 ## Ambito V14 autorizzato — prevale sulle prove separate precedenti
 

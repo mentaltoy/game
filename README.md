@@ -1,10 +1,18 @@
-# Interno 01 — prototipo di movimento V14
+# Interno 01 — prototipo di movimento V15
 
 Prototipo browser statico di un'avventura laterale per iPhone, con personaggio e scenario dipinti. «Interno 01» e il nome tecnico `painted-walk-study` sono provvisori: non sono il titolo definitivo del gioco. Il codice usa Canvas e moduli JavaScript, senza dipendenze di esecuzione esterne.
 
 ## Stato e pubblicazione
 
-**[V14 pubblicata: apri il gioco completo](https://isola-prototipo.vercel.app/?v=14).** La salita del provino V13 è integrata nella stanza, con ingresso, arresto su un gradino, ripresa e raccolta sul pianerottolo. Deployment `dpl_CM7j35rUqHvDcAYnQ6Xjq8zZtDMh`, stato READY. Superati 81 test locali e nel build Vercel; verificati caricamento pubblico della revisione 14 e comando Cammina senza errori console. Il percorso completo e i raccordi sono stati controllati in una fixture locale con gli stessi moduli e asset pubblicati. [Registro del rilascio](releases/ascent-v14.json). La prova su iPhone fisico resta da fare.
+**[Gioca dalla sommità della scala](https://isola-prototipo.vercel.app/?v=15&start=scala)** · [Partenza normale](https://isola-prototipo.vercel.app/?v=15) · [Video della discesa](art/stairs-v15/discesa-v15.mp4)
+
+Tieni premuta la metà sinistra dello schermo o la freccia sinistra. Il personaggio alterna gli appoggi, termina il passo se rilasci il comando e riparte dalla posizione raggiunta. Per risalire tieni premuto a destra. Restano invariati salita, camminata, corsa e comandi invisibili sul telefono.
+
+V15 online su Vercel. Superati 91 test in locale e nel build. Gli asset e il codice aggiornati corrispondono ai file pubblici verificati via HTTP. Prove dei comandi in una simulazione Canvas con eventi touch e tastiera. La prova su iPhone fisico resta da fare. [Disegni, appoggi e limiti](art/stairs-v15/README.md) · [Registro del rilascio](releases/descent-v15.json)
+
+## Storico della salita V14
+
+**[Rilascio V14](releases/ascent-v14.json).** La salita del provino V13 è integrata nella stanza, con ingresso, arresto su un gradino, ripresa e raccolta sul pianerottolo. Deployment `dpl_CM7j35rUqHvDcAYnQ6Xjq8zZtDMh`, stato READY. Superati 81 test locali e nel build Vercel; verificati caricamento pubblico della revisione 14 e comando Cammina senza errori console. Il percorso completo e i raccordi sono stati controllati in una fixture locale con gli stessi moduli e asset pubblicati. [Registro del rilascio](releases/ascent-v14.json). La prova su iPhone fisico resta da fare.
 
 Il ciclo V13 e i suoi disegni sono conservati. Lo standard resta pedata 30 / alzata 21 a H266, con cadenza di 0,45 s per gradino; la raccolta dura 0,32 s. Sei nuovi disegni interi raccordano ingresso e raccolta, con una sola scala fisica per tutta la tavola. Camminata, corsa V10, discesa V9 e comandi touch a metà schermo rimangono invariati.
 
