@@ -1,3 +1,5 @@
+import { STAIR_STANDARD } from './stair-study/stair-standard.mjs';
+
 // Stair traversal is separate from the approved flat-ground controller.
 // A released command completes the current safe support, never an airborne
 // freeze or a snap onto the nearest stair. Each support is an actual tread.
@@ -8,6 +10,19 @@ const mix = (a,b,t) => a+(b-a)*t;
 const GATHER_TIME = .14;
 const TURN_RATE = 1/.34, TURN_ACCEL = TURN_RATE/.05;
 const runRate = facing => 1/(facing===1 ? .28 : .24);
+const DOUBLE_SECONDS = .36;
+const TOE_OFF = .73;
+
+// One extra tread during the unweighted part of the stride. Retain the
+// standard 30 x 21 geometry and scale gravity with the character.
+function flightOffset(step,height) {
+  if (!step?.double || step.progress<=TOE_OFF) return null;
+  const u=(step.progress-TOE_OFF)/(1-TOE_OFF);
+  const unit=height/STAIR_STANDARD.referenceHeight;
+  const flightTime=DOUBLE_SECONDS*(1-TOE_OFF);
+  return {x:STAIR_STANDARD.tread*unit*u,
+    lift:unit*u*(STAIR_STANDARD.rise + .5*1500*flightTime**2*(1-u))};
+}
 
 export function getStairRunApproachSpeed(nodes,facing) {
   const index=facing===1 ? 0 : nodes.length-1;
@@ -25,7 +40,7 @@ function stepRate(state) {
 export function createStairMotion({ nodes, height, facing = 1, index, stepDuration = .34,
   supportLockedAscent = false, ascentStepDuration = .45, ascentGatherDuration = .32,
   supportLockedDescent = false, descentStepDuration = .41, descentGatherDuration = .28,
-  runStairs = false, runningEntry = false }) {
+  runStairs = false, runningEntry = false, doubleAscent = false }) {
   if (!Array.isArray(nodes) || nodes.length < 2 || !Number.isFinite(height) || height <= 0
     || !Number.isFinite(stepDuration) || stepDuration <= 0
     || !Number.isFinite(ascentStepDuration) || ascentStepDuration <= 0
@@ -45,7 +60,7 @@ export function createStairMotion({ nodes, height, facing = 1, index, stepDurati
     supportLockedAscent: !!supportLockedAscent, ascentGatherDuration,
     supportLockedDescent: !!supportLockedDescent, descentGatherDuration,
     baseRate: 1/stepDuration, ascentRate: 1/ascentStepDuration, descentRate: 1/descentStepDuration,
-    runStairs: !!runStairs, rate: 0, stepCount: 0, supportFoot: runStairs ? index%2 : 1,
+    runStairs: !!runStairs, doubleAscent: !!doubleAscent, rate: 0, stepCount: 0, supportFoot: runStairs ? index%2 : 1,
     feet: [0,1].map(() => ({ x: point.x, y: point.y, nodeIndex:index, planted:true })),
     step: null, lastStep: null, lastStepWasRun: false, gather: null, turn: null, mode:'idle', exitDirection:0
   };
@@ -66,18 +81,24 @@ function nextIsOutside(state, facing=state.facing) {
 function startStep(state,running,entry=false) {
   if(nextIsOutside(state)) return false;
   const fromCollected=!entry && state.feet.every(foot=>foot.planted && foot.nodeIndex===state.index);
+  // Only reselect the lead foot with both soles on the same step. A
+  // mid-flight reversal must keep the original supporting leg until then.
+  if(fromCollected && state.doubleAscent) state.supportFoot=state.index%2;
   if(fromCollected && !state.runStairs && state.facing===-1 && state.supportLockedDescent) {
     // At a turn both soles are already together. Pick the same stance foot
     // as a through descent from the landing, even after a shorter climb.
     state.supportFoot=1-(state.nodes.length-1-state.index)%2;
   }
-  const next=state.index+state.facing, movingFoot=1-state.supportFoot;
-  // Commit to one gait per tread. Both running directions share the same
-  // anatomical contacts (L on even supports, R on odd ones) through turns.
-  state.maxRate=running ? runRate(state.facing) : stepRate(state);
+  // The first riser includes a depth change. Pair the two longer strides
+  // above it so that the original lead foot arrives on the upper floor.
+  const remaining=state.nodes.length-1-state.index;
+  const double=state.doubleAscent && running && state.facing===1 && state.index>0 &&
+    ((remaining===4 && state.supportFoot===1) || (remaining===2 && state.supportFoot===0));
+  const next=state.index+(double ? 2 : state.facing), movingFoot=1-state.supportFoot;
+  state.maxRate=double ? 1/DOUBLE_SECONDS : running ? runRate(state.facing) : stepRate(state);
   state.rate=running ? state.maxRate : Math.min(state.rate,state.maxRate);
   state.step={ fromIndex:state.index, toIndex:next, progress:0, movingFoot,
-    footFrom:{...state.feet[movingFoot]}, fromCollected, running, entry, stopping:false };
+    footFrom:{...state.feet[movingFoot]}, fromCollected, running, double, entry, stopping:false };
   state.mode='stepping';
   if(entry) placeStep(state);
   return true;
@@ -88,7 +109,10 @@ function placeStep(state) {
   state.floor=mix(from.y,to.y,step.progress);
   // The leading foot is planted before weight transfers completely. The
   // other shoe remains at its previous real support throughout the swing.
-  state.feet[step.movingFoot]=swingFoot(step.footFrom,{...to,nodeIndex:step.toIndex},step.progress/.72,state.height*.095);
+  const flight=flightOffset(step,state.height);
+  if(flight)state.feet[state.supportFoot]={x:from.x+flight.x,y:from.y-flight.lift,nodeIndex:null,planted:false};
+  state.feet[step.movingFoot]=swingFoot(step.footFrom,{...to,nodeIndex:step.toIndex},
+    step.progress/(step.double ? 1 : .72),state.height*(step.double ? .15 : .095));
 }
 function startGather(state) {
   state.rate=0;
@@ -112,7 +136,8 @@ function finishStep(state, wanted, running) {
   state.x=state.nodes[state.index].x; state.floor=state.nodes[state.index].y;
   state.feet[step.movingFoot]={ x:state.x,y:state.floor,nodeIndex:state.index,planted:true };
   state.step=null; state.stepCount++;
-  if(wanted===state.facing && !nextIsOutside(state)) startStep(state,running);
+  if(step.double && !running && wanted===1 && !nextIsOutside(state)) startGather(state);
+  else if(wanted===state.facing && !nextIsOutside(state)) startStep(state,running);
   else if(step.running && !step.stopping) {
     // The next stride belongs to the flat. Preserve this last support's
     // velocity instead of gathering the trailing foot or entering idle.
@@ -129,7 +154,8 @@ function updateStep(state,wanted,dt,running) {
   const step=state.step;
   step.stopping=step.running && (wanted!==state.facing || !running);
   const last=step.toIndex===0 || step.toIndex===state.nodes.length-1;
-  const stopping=wanted!==state.facing || (last && (!step.running || !running));
+  const stopping=!step.double && (wanted!==state.facing || (last && (!step.running || !running)));
+  const rate=state.maxRate;
   const acceleration=state.maxRate/(stopping ? .11 : .09);
   const desired=stopping?Math.min(state.maxRate,Math.sqrt(2*acceleration*(1-step.progress))):state.maxRate;
   const previous=state.rate;
@@ -143,7 +169,7 @@ function updateStep(state,wanted,dt,running) {
     // .28 and .24 seconds are fractional numbers of simulation ticks.
     // Carry the rest onto the next running tread to keep the exact tempo.
     if(step.running && state.step?.running && progress>1) {
-      state.step.progress=progress-1;
+      state.step.progress=(progress-1)*state.maxRate/rate;
       placeStep(state);
     }
   }
@@ -178,7 +204,8 @@ function substep(state,wanted,dt,running) {
   if(state.gather) { updateGather(state,dt); return; }
   if(state.step) { updateStep(state,wanted,dt,running); return; }
   if(!wanted) return;
-  if(state.mode==='contact-hold' && wanted!==state.facing) {
+  if(state.mode==='contact-hold' && (wanted!==state.facing ||
+      (!running && state.doubleAscent && state.supportFoot!==state.index%2))) {
     // The released trailing foot is gathered before the existing turn. A
     // direct resume in the same direction instead keeps both real supports.
     startGather(state); return;
@@ -210,7 +237,7 @@ export function getStairPose(state) {
   const speed=state.step||exiting ? state.rate*Math.abs(state.nodes[to].x-state.nodes[from].x) : 0;
   const settled=!state.step&&!state.gather&&!state.turn&&!exiting;
   const ascending=state.supportLockedAscent && state.facing===1;
-  const ascentProgress=ascending && state.step ? state.step.fromIndex+phase
+  const ascentProgress=ascending && state.step ? from+(to-from)*phase
     : ascending && state.lastStep?.stepTo>state.lastStep?.stepFrom ? state.index : null;
   // Distance in treads from the top, independent of how many turns, stops or
   // climbs preceded this step. Keep that landing beat through collection.
@@ -227,9 +254,11 @@ export function getStairPose(state) {
     stepFrom:state.step?.fromIndex??state.index,stepTo:state.step?.toIndex??state.index,
     index:state.index,supportLockedAscent:state.supportLockedAscent,ascentProgress,
     supportLockedDescent:state.supportLockedDescent,descentProgress,
-    stairRunGather:state.mode==='gathering' && state.lastStepWasRun && ascending && state.index<state.nodes.length-1,
+    stairRunGather:state.mode==='gathering' && state.lastStepWasRun && ascending,
+    stairDouble:!!state.step?.double, stairFlight:flightOffset(state.step,state.height),
     stairRunAfterAscent:descending && !!state.step?.running && state.step.fromCollected
-      && state.lastStepWasRun && state.lastStep.stepFrom < state.lastStep.stepTo && state.index<state.nodes.length-1,
+      && ((state.fromUphillStop && !state.lastStep) ||
+        (state.lastStepWasRun && state.lastStep.stepFrom < state.lastStep.stepTo)),
     stairRunHold:state.mode==='contact-hold' && state.lastStepWasRun,
     stairRunning,stairRunEntry:!!state.step?.entry,stairRunStopping:stairRunning && !!state.step?.stopping,
     stairRunExit:stairRunning && !state.step?.stopping && (to===0 || to===state.nodes.length-1),

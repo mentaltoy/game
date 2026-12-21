@@ -118,8 +118,8 @@ test('reversing on any intermediate tread lifts the trailing shoe before turning
   }
 });
 
-test('walking turns and the upper landing keep their dedicated collection and handoff',()=>{
-  for(const poses of [approach(3,60,false,false),approach(5,60,true)]){
+test('walking turns and walking arrivals keep their dedicated collection and handoff',()=>{
+  for(const poses of [approach(3,60,false,false),approach(5,60,true,false)]){
     assert.ok(poses.some(p=>p.mode==='gathering'));
     assert.ok(poses.every(p=>!p.stairRunGather && !p.stairRunAfterAscent));
   }

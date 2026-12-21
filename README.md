@@ -1,12 +1,22 @@
-# Interno 01 — prototipo di movimento V17
+# Interno 01 — prototipo di movimento V18
 
 Prototipo browser statico di un'avventura laterale per iPhone, con personaggio e scenario dipinti. «Interno 01» e il nome tecnico `painted-walk-study` sono provvisori: non sono il titolo definitivo del gioco. Il codice usa Canvas e moduli JavaScript, senza dipendenze di esecuzione esterne.
 
-## Corsa sulle scale V17
+## Corsa sulle scale V18
 
-**[Gioca dalla stanza](https://isola-prototipo.vercel.app/?v=17)** · [Parti in cima alla scala](https://isola-prototipo.vercel.app/?v=17&start=scala) · [Guarda il video](art/stair-run-v17/corsa-scale-v17.mp4)
+**[Prova due gradini alla volta](https://isola-prototipo.vercel.app/?v=18&passo=2)** · [Salita singola](https://isola-prototipo.vercel.app/?v=18) · [Confronto affiancato](art/stair-run-v18/confronto-scale-v18.mp4) · [Parti in cima](https://isola-prototipo.vercel.app/?v=18&start=scala)
 
 Tieni premuta la metà destra dello schermo per correre verso la porta. Tieni premuta quella sinistra per tornare nel laboratorio. Se lasci il dito a metà scala, il personaggio completa il passo e aspetta sul gradino. Per procedere piano attiva **Cammina**. Da tastiera usa le frecce o A e D, con Maiusc per camminare.
+
+Nella prova a due gradini il primo appoggio resta singolo. Poi lo scienziato passa dal primo al terzo gradino e dal terzo al pianerottolo. La salita dura un secondo. La versione principale mantiene i cinque passi da 0,28 secondi. Camminata e discesa sono le stesse in entrambe le versioni.
+
+Lascia il comando durante l’ultima falcata per fermarti in cima. Il personaggio completa il passo e si raddrizza sul piede d’appoggio. La V18 attenua lo sbalzo di luce sui capelli fra corsa, arresto e giro.
+
+Superati 110 test in locale e su Vercel. Prove touch in orizzontale su WebKit e Chrome in emulazione. Da verificare su iPhone fisico. [Tavola, misure e limiti](art/stair-run-v18/README.md) · [Registro V18](releases/stair-run-v18.json)
+
+## Storico della corsa V17
+
+[Guarda il video della V17](art/stair-run-v17/corsa-scale-v17.mp4)
 
 Per provare l’inversione, cambia direzione durante la salita. Il personaggio completa il passo, raccoglie i piedi e si gira. Nella V17 il ginocchio passa più in alto durante la corsa in salita. Due sequenze di sette disegni accompagnano la frenata sui quattro gradini interni, una per piede d’appoggio.
 

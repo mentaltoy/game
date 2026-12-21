@@ -1,6 +1,6 @@
 import { createGroundLocomotion, updateGroundLocomotion, getGroundLocomotionPose,
   getRunApproachDistance } from './run-motion.js?v=16';
-import { createStairMotion, updateStairMotion, getStairPose, getStairRunApproachSpeed } from './stair-motion.js?v=17';
+import { createStairMotion, updateStairMotion, getStairPose, getStairRunApproachSpeed } from './stair-motion.js?v=18';
 import { getRoomBounds, getRoomStairs } from './room-layout.js?v=8';
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
@@ -35,8 +35,10 @@ function makeStairs(state, index, facing, runningEntry = false) {
     ascentGatherDuration: state.ascentGatherDuration,
     supportLockedDescent: state.supportLockedDescent, descentStepDuration: state.descentStepDuration,
     descentGatherDuration: state.descentGatherDuration,
-    runStairs: state.runStairs, runningEntry,
+    runStairs: state.runStairs, runningEntry, doubleAscent: state.doubleAscent,
   });
+  state.stairs.fromUphillStop = !!state.fromUphillStop && facing === -1 && !runningEntry;
+  state.fromUphillStop = false;
   state.ground = null;
   state.surface = 'stairs';
 }
@@ -45,7 +47,8 @@ function makeStairs(state, index, facing, runningEntry = false) {
 export function createRoomMotion({ world, x, facing = 1, height = world?.characterHeight, speed = 160,
   runSpeed = speed * 2, runStride = height * 1.10,
   supportLockedAscent = false, ascentStepDuration = .45, ascentGatherDuration = .32,
-  supportLockedDescent = false, descentStepDuration = .41, descentGatherDuration = .28, runStairs = false }) {
+  supportLockedDescent = false, descentStepDuration = .41, descentGatherDuration = .28, runStairs = false,
+  doubleAscent = false }) {
   if (!world || ![world.width, world.height, x, height, speed, runSpeed, runStride].every(Number.isFinite)
     || world.width <= 0 || world.height <= 0 || height <= 0 || speed <= 0 || runSpeed < speed || runStride <= 0
     || !Number.isFinite(ascentStepDuration) || ascentStepDuration <= 0
@@ -56,7 +59,7 @@ export function createRoomMotion({ world, x, facing = 1, height = world?.charact
   }
   const dimensions = { width: world.width, height: world.height };
   const state = {
-    world: dimensions, height, speed, runSpeed, runStride, runStairs: !!runStairs,
+    world: dimensions, height, speed, runSpeed, runStride, runStairs: !!runStairs, doubleAscent: !!doubleAscent && !!runStairs,
     supportLockedAscent: !!supportLockedAscent, ascentStepDuration, ascentGatherDuration,
     supportLockedDescent: !!supportLockedDescent, descentStepDuration, descentGatherDuration,
     bounds: getRoomBounds(dimensions), nodes: getRoomStairs(dimensions),
@@ -92,6 +95,7 @@ function substep(state, input, dt, running) {
     const stoppedRun = state.stairs.lastStepWasRun && !input && (pose.index === 0 || pose.index === state.nodes.length - 1);
     if (pose.settled && (pose.exitDirection || stoppedAtFoot || stoppedRun)) {
       const surface = pose.index === 0 ? 'lower' : 'upper';
+      state.fromUphillStop = surface === 'upper' && state.stairs.lastStepWasRun;
       makeGround(state, surface, pose.x, pose.facing);
     }
     // The new ground instance advances on the next simulation tick, after the
@@ -108,6 +112,7 @@ function substep(state, input, dt, running) {
   const runAllowed = !!approach || !towardsStairs || Math.abs(boundary - previous.x) > getRunApproachDistance(state.ground);
   updateGroundLocomotion(state.ground, input, dt, { running, runAllowed, stairApproach: approach });
   const pose = getGroundLocomotionPose(state.ground);
+  if (state.fromUphillStop && pose.x > state.nodes.at(-1).x) state.fromUphillStop = false;
   const runningEntry = !!approach && pose.locomotion === 'run' && !pose.turn;
   if ((!pose.settled && !runningEntry) || !input) return;
   const lower = state.surface === 'lower';

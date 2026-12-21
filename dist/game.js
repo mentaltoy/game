@@ -1,11 +1,11 @@
 import { createGroundLocomotion, updateGroundLocomotion, getGroundLocomotionPose } from './run-motion.js?v=16';
 import { createSpriteRenderer } from './sprite-renderer.js?v=8';
 import { attachScreenInput } from './screen-input.js?v=8';
-import { createRoomMotion, updateRoomMotion, getRoomPose } from './room-motion.js?v=17';
+import { createRoomMotion, updateRoomMotion, getRoomPose } from './room-motion.js?v=18';
 import { drawForeground } from './room-layout.js?v=8';
 import { createDescentRenderer } from './descent-renderer-v15.js?v=15';
-import { createAscentRenderer } from './ascent-renderer-v14.js?v=15';
-import { createStairRunRenderer } from './stair-run-renderer-v16.js?v=17';
+import { createAscentRenderer } from './ascent-renderer-v14.js?v=18';
+import { createStairRunRenderer } from './stair-run-renderer-v16.js?v=18';
 import { createRunRenderer, chooseRunFrame, RUN_STRIDE_HEIGHT, RUN_PERIOD } from './run-renderer-v10.js?v=10';
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
@@ -86,7 +86,7 @@ function render() {
   canvas.dataset.motion = pose.turn ? 'turning' : pose.settled ? 'idle' : pose.locomotion === 'run' ? 'running' : 'walking';
   canvas.dataset.turnProgress = pose.turn ? pose.turn.progress.toFixed(3) : '';
   canvas.dataset.facing = pose.facing === 1 ? 'right' : 'left';
-  canvas.dataset.revision = '17';
+  canvas.dataset.revision = '18';
   canvas.dataset.stairRunning = String(!!pose.stairRunning);
   canvas.dataset.descentProgress = Number.isFinite(pose.descentProgress)?pose.descentProgress.toFixed(4):'';
   canvas.dataset.stairMode = pose.surface==='stairs'?pose.mode:'';
@@ -226,6 +226,8 @@ new ResizeObserver(resize).observe(stage);
 window.visualViewport?.addEventListener('resize', resize);
 
 try {
+  const options = new URLSearchParams(window.location?.search);
+  const doubleAscent = !studio && options.get('passo') === '2';
   const [images,ascentFrames,transitionFrames,downFrames,stairRunFrames] = await Promise.all([
     Promise.all([
       'interior', 'walk-approved-v4', 'turn-painted-v4', 'walk-bridges-v4', 'walk-completion-v4',
@@ -233,6 +235,7 @@ try {
       'run-painted-v10', 'run-device-hidden-v10', 'run-transitions-v9', 'run-transitions-device-hidden-v9',
       'stair-up-v14', 'stair-transitions-v14', 'stair-down-v15', 'stair-links-v15',
       'stair-run-up-v17','stair-run-down-v16','stair-run-stop-v17',
+      ...(doubleAscent ? ['stair-flight-v18'] : []),
     ].map(name=>loadImage('assets/'+name+'.png'))),
     ...['stair-up-v14','stair-transitions-v14','stair-down-v15','stair-run-v17'].map(async name=>{
       const response=await fetch('assets/'+name+'.json');
@@ -242,7 +245,7 @@ try {
   ]);
   const [room,walkImage,turnImage,bridgeImage,extraImage,armBridgeImage,armExtraImage,armStartImage,
     devicePatchAtlas,runImage,runPatch,transitionImage,transitionDevicePatchAtlas,
-    atlas,transitionAtlas,downAtlas,downLinks,runUp,runDown,runStop] = images;
+    atlas,transitionAtlas,downAtlas,downLinks,runUp,runDown,runStop,runFlight] = images;
   background = room;
   renderer = createSpriteRenderer({ walkImage,turnImage,bridgeImage,extraImage,armBridgeImage,armExtraImage,
     armStartImage,devicePatchAtlas,extraColumns:2,extraRows:2,extraTimes:[.365,.865,null],extraSettleCell:3 });
@@ -250,16 +253,16 @@ try {
   world = { width: background.width, height: background.height, floor: background.height * .836, characterHeight: background.height * (studio ? .55 : .278) };
   const runStride = world.characterHeight * RUN_STRIDE_HEIGHT;
   const runSpeed = runStride / RUN_PERIOD;
-  const onLanding = new URLSearchParams(window.location?.search).get('start') === 'scala';
+  const onLanding = options.get('start') === 'scala';
   motion = studio
     ? createGroundLocomotion({ x: world.width * .5, min: world.width * .174, max: world.width * .826, height: world.characterHeight, floor: world.floor, speed: 250, runStride, runSpeed })
     : createRoomMotion({ world, x:world.width*(onLanding ? .715 : .354), facing:onLanding?-1:1,
-        height:world.characterHeight, speed:160, runStride, runSpeed, supportLockedAscent:true, supportLockedDescent:true, runStairs:true });
+        height:world.characterHeight, speed:160, runStride, runSpeed, supportLockedAscent:true, supportLockedDescent:true, runStairs:true, doubleAscent });
   if (!studio) {
     descentRenderer=createDescentRenderer({atlas:downAtlas,links:downLinks,frames:downFrames,groundRenderer:renderer,nodes:motion.nodes});
     stairRenderer=createAscentRenderer({atlas,frames:ascentFrames,transitionAtlas,transitionFrames,groundRenderer:renderer,
       legacyRenderer:descentRenderer,nodes:motion.nodes});
-    stairRunRenderer=createStairRunRenderer({runUp,runDown,runStop,runRenderer,
+    stairRunRenderer=createStairRunRenderer({runUp,runDown,runStop,runFlight,runRenderer,
       frames:stairRunFrames,nodes:motion.nodes});
   }
   pose = studio ? getGroundLocomotionPose(motion) : getRoomPose(motion);

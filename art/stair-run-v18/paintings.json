@@ -1,0 +1,9 @@
+[
+  {
+    "src": [
+      "../../dist/assets/stair-run-up-v17.png"
+    ],
+    "output": "extension.png",
+    "prompt": "Precise edit of my hand painted game sprite atlas, one targeted change to the legs in the second and fourth rows only. Make variations of the source poses of our dark haired adult man running up a stair flight. Keep a fully transparent background around the 16 separate figures in their original positions. Portrait 1024x1536 as the original, exactly 4x4 grid in equal cells of 256 x 384 each. Keep arms, torso, face, hair, lighting and painterly style identical to the source sheet, on every frame. No changes whatsoever to the upper body, proportions or scale.\nThe edit: from second row and fourth row, make the man take just a SLIGHTLY LONGER STRIDE. In the last two sprites of row TWO and last two sprites of row FOUR adjust the legs and feet. Move the rear boot slightly behind his hip and angle the boot for a springy toe off while he runs up stairs. His back leg more extended, his lead foot a little more forward, knee flexed, his front foot preparing to land on a higher step. Increase horizontal distance between boots by only about one half boot width. In the last column his forward boot should be coming down level, a half boot height below its current position. Keep the legs folded naturally (running up stairs, NOT jumping hurdles, NOT leaping, not sprinting on flat). No acrobatics. Keep his knees bent. Second row right leg leads closest to viewer, fourth row opposite leg leads behind right thigh, they must be different, preserve arm positions and which leg leads in each row. Same 16 original poses, separate in their original grid. Absolutely no new clothing, shadow, objects, text, gridlines, scenery or steps. Complete individual clean cutouts with genuine transparent alpha around every man."
+  }
+]

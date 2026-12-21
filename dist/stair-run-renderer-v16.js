@@ -1,5 +1,13 @@
 import { STAIR_STANDARD } from './stair-study/stair-standard.mjs';
 
+// During flight the soles are free. Use the crown, not a planted-foot
+// landmark, to keep the body on the same path as the trailing leg extends.
+const EXTENSION = {
+  shirt:[89,89,104,102],
+  L:[{cell:0,crown:[151,18]},{cell:1,crown:[151,18]}],
+  R:[{cell:2,crown:[152,19]},{cell:3,crown:[151.5,19]}],
+};
+
 // Each half-cycle starts on the weight-bearing foot. All drawings in a
 // half-cycle share one world-space point, even when the heel lifts.
 export function getStairRunPlacement(pose, {nodes, frames}) {
@@ -22,6 +30,9 @@ export function getStairRunPlacement(pose, {nodes, frames}) {
   const rightLead = pose.stairRunAfterAscent && support === 'R';
   let phase = sequence[start].at + (1 - sequence[start].at)*t;
   if (fromRest) phase = .26 + .74 * Math.max(0,(t-.28)/.72);
+  // Finish extending the stance leg just before takeoff, including when
+  // a shortened wind-up follows a reversal on the first tread.
+  if (pose.stairDouble) phase = t<.65 ? t*.75/.65 : .75+(t-.65)*.25/.35;
   const leaving = pose.stairRunExit && direction === 'down';
   if (leaving) phase = Math.min(1,phase / track.exit.at);
   let frame = sequence[0];
@@ -60,18 +71,30 @@ export function getStairRunPlacement(pose, {nodes, frames}) {
   const scale = pose.height / (sheet==='collect' ? track.collect.referenceHeight : track.referenceHeight);
   // The drop to the floor is deeper than one tread. Release the high toe
   // before the long landing stride, with no planted shadow during flight.
-  const flight = leaving && t >= track.exit.at;
-  if (flight) {
+  const flight = !!pose.stairFlight || (leaving && t >= track.exit.at);
+  if (pose.stairFlight) {
+    contact.x += pose.stairFlight.x;
+    contact.y -= pose.stairFlight.lift;
+    contact.clearance = pose.stairFlight.lift;
+    contact.contact = 0;
+  } else if (flight) {
     frame = track.exit;
     contact.x = nodes[0].x - 53 * unit;
     contact.y = nodes[0].y - 4 * unit;
     contact.clearance = 4 * unit;
     contact.contact = 0;
   }
-  const x = contact.x - frame.sole[0]*scale;
-  const y = contact.y - frame.sole[1]*scale;
+  let x = contact.x - frame.sole[0]*scale;
+  let y = contact.y - frame.sole[1]*scale;
+  if(pose.stairFlight && t>=.79){
+    const extended=EXTENSION[support][t<.91 ? 0 : 1];
+    x+=(frame.crown[0]-extended.crown[0])*scale;
+    y+=(frame.crown[1]-extended.crown[1])*scale;
+    frame=extended;
+    sheet='flight';
+  }
   return {
-    kind:'painted', flight, sheet, id:'stair-run-'+sheet+(track.collect ? '-v17-' : '-v16-')+frame.cell,
+    kind:'painted', flight, sheet, id:'stair-run-'+sheet+(sheet==='flight'?'-v18-':track.collect ? '-v17-' : '-v16-')+frame.cell,
     direction, frame, scale, support, supportIndex, contact, x, y,
     width:frames.cellWidth*scale, height:frames.cellHeight*scale,
     head:{x:x+frame.crown[0]*scale, y:y+frame.crown[1]*scale},
@@ -86,6 +109,7 @@ const SHIRT = {
 };
 function grade({width,data},direction,frame,shirt) {
   const down = direction === 'down';
+  const hairTrim = direction==='collect' ? .34 : direction==='flight' ? .305 : .25;
   const shirtGain = 96 / shirt[frame.cell] - 1;
   const ramp = v => Math.min(1,Math.max(0,v));
   for (let i=0; i<data.length; i+=4) {
@@ -103,24 +127,35 @@ function grade({width,data},direction,frame,shirt) {
     const contrast = 1 - lift*(.24 + .08*skin);
     const mid = 85 + 14*cloth + 31*khaki + 35*skin;
     const pedestal = (1-contrast)*mid;
-    // Settle the bright rim light towards the palette of the turn sheet.
-    const rim = direction==='collect' ? 1-ramp((frame.cell%8-1)/6) : lift;
+    const rim = lift;
     data[i]   = r*contrast*(gain + skin*(down ? -.07 : .08) - .035*cloth) + pedestal + rim*8*hair;
     data[i+1] = g*contrast*(gain + skin*(down ? -.16 : .05)) + pedestal + rim*9*hair;
     data[i+2] = data[i+2]*contrast*(gain + skin*(down ? -.27 : -.10) - .075*khaki
       + (down ? .025 : .10)*cloth) + pedestal + rim*11*hair;
+    if (!down && y<53) {
+      // The ochre highlights at the crown share the face's hue. Mask
+      // spatially up there, then feather around the temple and ear.
+      const x = i/4%width - frame.crown[0];
+      const fringe=21-10*ramp((x-1)/16);
+      const lock=(1-ramp((y-35)/17))*(1-ramp((y-fringe)/12)*ramp((r-g-13)/15));
+      data[i]   *= 1-lock*(hairTrim+.022);
+      data[i+1] *= 1-lock*hairTrim;
+      data[i+2] *= 1-lock*(hairTrim-.041);
+    }
   }
 }
 
-export function createStairRunRenderer({runUp,runDown,runStop,frames,nodes,runRenderer}) {
+export function createStairRunRenderer({runUp,runDown,runStop,runFlight,frames,nodes,runRenderer}) {
   const {columns,cellWidth:w,cellHeight:h} = frames;
   const drawings = {};
   const sheets = {up:runUp,down:runDown};
   if (frames.tracks.up.collect) sheets.collect=runStop;
+  if (runFlight) sheets.flight=runFlight;
   for (const [direction,atlas] of Object.entries(sheets)) {
-    const track=direction==='collect' ? frames.tracks.up.collect : frames.tracks[direction];
+    const track=direction==='flight' ? EXTENSION : direction==='collect' ? frames.tracks.up.collect : frames.tracks[direction];
     drawings[direction] = new Map();
-    if (atlas.width!==columns*w || atlas.height!==4*h) throw new Error('Invalid stair run atlas');
+    const rows=direction==='flight' ? 1 : 4;
+    if (atlas.width!==columns*w || atlas.height!==rows*h) throw new Error('Invalid stair run atlas');
     const {L,R} = track;
     const sequence = [...L,...R];
     if (track.exit) sequence.push(track.exit);
@@ -138,8 +173,8 @@ export function createStairRunRenderer({runUp,runDown,runStop,frames,nodes,runRe
   }
   const placement = pose => getStairRunPlacement(pose,{nodes,frames});
   return {
-    source:{renderer:'whole-painted-stair-run-v17',frameCount:Object.values(drawings).reduce((n,s)=>n+s.size,0),
-      grading:'stair-run-static-v17'},
+    source:{renderer:'whole-painted-stair-run-v18',frameCount:Object.values(drawings).reduce((n,s)=>n+s.size,0),
+      grading:'stair-run-static-v18'},
     getPlacement:placement,
     getArtwork(pose){return placement(pose).id;},
     getFootprints(pose){

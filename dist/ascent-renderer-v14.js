@@ -196,7 +196,15 @@ export function createAscentRenderer({atlas,frames,transitionAtlas,transitionFra
       grading:'v13-static-colour-registration',supports:'registered-forefoot-on-standard-treads',
       transitionReady:transitions.length>=6,downRenderer:legacyRenderer.source?.renderer},
     getPlacement:placement,
-    prepareGroundPose(pose,options){return handoff.prepare(pose,options);},
+    prepareGroundPose(pose,options){
+      // A run has its own collection sheet. Match its final stance to the
+      // same neutral pose used for a turn or an immediate return downhill.
+      if(pose.stairRunGather && pose.index===nodes.length-1) {
+        const neutral=placement({...pose,mode:'idle'});
+        handoff.arm(neutral.contact);
+      }
+      return handoff.prepare(pose,options);
+    },
     getArtwork(pose){return placement(pose)?.id??legacyRenderer.getArtwork?.(pose)??'stair-refined-v9';},
     getFootprints(pose){const d=placement(pose);if(d?.kind==='painted')return [d.contact];const f=fallback(pose,d);return f.renderer.getFootprints(f.pose);},
     draw(ctx,pose,options={}) {

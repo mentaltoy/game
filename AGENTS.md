@@ -1,4 +1,10 @@
-# Interno 01 — corsa in salita e inversione V17, 21 dicembre 2026
+# Interno 01 — arresto e falcata doppia in salita V18, 21 dicembre 2026
+
+La [V18](art/stair-run-v18/README.md) uniforma la luce sui capelli e conserva l’appoggio durante l’arresto in cima. Confrontare la [variante a due gradini](https://isola-prototipo.vercel.app/?v=18&passo=2) con la [salita singola](https://isola-prototipo.vercel.app/?v=18) prima di cambiare l’andatura predefinita. Il parametro `passo=2` riguarda solo la corsa in salita. Conservare il primo passo singolo, l’alternanza degli appoggi, la conclusione della falcata quando si rilascia il comando e le due metà touch invisibili.
+
+Controllare la gamba di richiamo e la nuca nel giro, anche su iPhone fisico. Le prove V18 su browser mobile sono in emulazione. [Registro V18](releases/stair-run-v18.json)
+
+## Storico · Interno 01 — corsa in salita e inversione V17, 21 dicembre 2026
 
 La [V17](art/stair-run-v17/README.md) alza il ginocchio libero in corsa sulle scale. Mantiene velocità, appoggi e percorsi V16. Per la raccolta prima del giro sui gradini interni rispettare il lato della gamba portante, anche quando si inverte il movimento dopo una pausa. Controllare il braccio vicino alla camera nel primo passo dopo il giro. La ripartenza su appoggio destro passa direttamente alla prima posa raccolta della discesa.
 
