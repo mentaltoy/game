@@ -227,6 +227,9 @@ export function getStairPose(state) {
     stepFrom:state.step?.fromIndex??state.index,stepTo:state.step?.toIndex??state.index,
     index:state.index,supportLockedAscent:state.supportLockedAscent,ascentProgress,
     supportLockedDescent:state.supportLockedDescent,descentProgress,
+    stairRunGather:state.mode==='gathering' && state.lastStepWasRun && ascending && state.index<state.nodes.length-1,
+    stairRunAfterAscent:descending && !!state.step?.running && state.step.fromCollected
+      && state.lastStepWasRun && state.lastStep.stepFrom < state.lastStep.stepTo && state.index<state.nodes.length-1,
     stairRunHold:state.mode==='contact-hold' && state.lastStepWasRun,
     stairRunning,stairRunEntry:!!state.step?.entry,stairRunStopping:stairRunning && !!state.step?.stopping,
     stairRunExit:stairRunning && !state.step?.stopping && (to===0 || to===state.nodes.length-1),

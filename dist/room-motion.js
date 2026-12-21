@@ -1,6 +1,6 @@
 import { createGroundLocomotion, updateGroundLocomotion, getGroundLocomotionPose,
   getRunApproachDistance } from './run-motion.js?v=16';
-import { createStairMotion, updateStairMotion, getStairPose, getStairRunApproachSpeed } from './stair-motion.js?v=16';
+import { createStairMotion, updateStairMotion, getStairPose, getStairRunApproachSpeed } from './stair-motion.js?v=17';
 import { getRoomBounds, getRoomStairs } from './room-layout.js?v=8';
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));

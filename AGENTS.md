@@ -1,4 +1,10 @@
-# Interno 01 — corsa sulle scale V16, 21 dicembre 2026
+# Interno 01 — corsa in salita e inversione V17, 21 dicembre 2026
+
+La [V17](art/stair-run-v17/README.md) alza il ginocchio libero in corsa sulle scale. Mantiene velocità, appoggi e percorsi V16. Per la raccolta prima del giro sui gradini interni rispettare il lato della gamba portante, anche quando si inverte il movimento dopo una pausa. Controllare il braccio vicino alla camera nel primo passo dopo il giro. La ripartenza su appoggio destro passa direttamente alla prima posa raccolta della discesa.
+
+La valutazione di Nicola resta aperta. All’arresto sul pianerottolo c’è ancora la transizione V14. Verificare anche la differenza di tratto nei capelli fra raccolta e rotazione. [Registro V17](releases/stair-run-v17.json)
+
+## Storico · Interno 01 — corsa sulle scale V16, 21 dicembre 2026
 
 La V16 aggiunge due cicli di corsa nella stanza. La scelta dell’andatura segue il comando esistente. Conservare la camminata in piano, le scale a passo normale V14 e V15, il fondale, la ringhiera e le metà touch invisibili. Il nuovo materiale è in [art/stair-run-v16](art/stair-run-v16/README.md). Il [registro V16](releases/stair-run-v16.json) riporta tempi, file e verifiche.
 

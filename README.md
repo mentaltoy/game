@@ -1,16 +1,22 @@
-# Interno 01 — prototipo di movimento V16
+# Interno 01 — prototipo di movimento V17
 
 Prototipo browser statico di un'avventura laterale per iPhone, con personaggio e scenario dipinti. «Interno 01» e il nome tecnico `painted-walk-study` sono provvisori: non sono il titolo definitivo del gioco. Il codice usa Canvas e moduli JavaScript, senza dipendenze di esecuzione esterne.
 
-## Corsa sulle scale
+## Corsa sulle scale V17
 
-**[Gioca dalla stanza](https://isola-prototipo.vercel.app/?v=16)** · [Parti in cima alla scala](https://isola-prototipo.vercel.app/?v=16&start=scala) · [Guarda il video](art/stair-run-v16/corsa-scale-v16.mp4)
+**[Gioca dalla stanza](https://isola-prototipo.vercel.app/?v=17)** · [Parti in cima alla scala](https://isola-prototipo.vercel.app/?v=17&start=scala) · [Guarda il video](art/stair-run-v17/corsa-scale-v17.mp4)
 
 Tieni premuta la metà destra dello schermo per correre verso la porta. Tieni premuta quella sinistra per tornare nel laboratorio. Se lasci il dito a metà scala, il personaggio completa il passo e aspetta sul gradino. Per procedere piano attiva **Cammina**. Da tastiera usa le frecce o A e D, con Maiusc per camminare.
 
-La corsa ha 14 disegni di salita e 15 di discesa, con una posa dedicata all’uscita sul pavimento. I cinque gradini richiedono 1,4 secondi per salire e 1,2 per scendere in corsa continua. La camminata conserva i cicli V14 e V15.
+Per provare l’inversione, cambia direzione durante la salita. Il personaggio completa il passo, raccoglie i piedi e si gira. Nella V17 il ginocchio passa più in alto durante la corsa in salita. Due sequenze di sette disegni accompagnano la frenata sui quattro gradini interni, una per piede d’appoggio.
 
-Sono passati 101 test in locale e su Vercel. Il confronto HTTP ha confermato entrambe le partenze e i file di gioco aggiornati. La prova su iPhone fisico resta da fare. [Tavole, misure e limiti](art/stair-run-v16/README.md) · [Registro V16](releases/stair-run-v16.json)
+La corsa ha 16 disegni di salita e 15 di discesa, con una posa dedicata all’uscita sul pavimento. I cinque gradini richiedono 1,4 secondi per salire e 1,2 per scendere in corsa continua. La camminata conserva i cicli V14 e V15.
+
+Sono passati 105 test in locale e su Vercel. Verificati entrambi i link e, nel browser integrato, salita, inversione e ritorno al piano. La prova su iPhone fisico resta da fare. [Tavole, misure e limiti](art/stair-run-v17/README.md) · [Registro V17](releases/stair-run-v17.json)
+
+## Storico della corsa V16
+
+La V16 ha introdotto i cicli di corsa su scala. [Tavole, misure e limiti](art/stair-run-v16/README.md) · [Registro V16](releases/stair-run-v16.json)
 
 ## Storico della discesa V15
 

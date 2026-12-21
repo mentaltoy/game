@@ -3,7 +3,8 @@ import { STAIR_STANDARD } from './stair-study/stair-standard.mjs';
 // Each half-cycle starts on the weight-bearing foot. All drawings in a
 // half-cycle share one world-space point, even when the heel lifts.
 export function getStairRunPlacement(pose, {nodes, frames}) {
-  if (!pose.stairRunHold && (!pose.stairRunning || pose.mode !== 'stepping')) return null;
+  const gathering = !!pose.stairRunGather && !!frames.tracks.up.collect;
+  if (!gathering && !pose.stairRunHold && (!pose.stairRunning || pose.mode !== 'stepping')) return null;
   const direction = pose.facing === 1 ? 'up' : 'down';
   const track = frames.tracks[direction];
   const supportIndex = pose.index;
@@ -13,10 +14,12 @@ export function getStairRunPlacement(pose, {nodes, frames}) {
   // already lifting so that the previous, lower tread isn't implied here.
   const floorEntry = direction === 'up' && supportIndex === 0;
   const start = floorEntry ? 1 : 0;
-  const t = pose.stairRunHold ? 0 : pose.stepPhase;
+  const t = pose.stairRunHold || gathering ? 0 : pose.stepPhase;
   const fromRest = !!pose.stepFromCollected;
-  // After a turn the boots start together. Wind up using both original
-  // acceleration drawings and join the cycle with the free boot already up.
+  // After a turn the boots start together. With right support after an
+  // uphill turn, the near arm must lead. Join the tucked downhill pose
+  // directly instead of winding the same arm backward on the second beat.
+  const rightLead = pose.stairRunAfterAscent && support === 'R';
   let phase = sequence[start].at + (1 - sequence[start].at)*t;
   if (fromRest) phase = .26 + .74 * Math.max(0,(t-.28)/.72);
   const leaving = pose.stairRunExit && direction === 'down';
@@ -31,14 +34,30 @@ export function getStairRunPlacement(pose, {nodes, frames}) {
     y: top.y + depth * STAIR_STANDARD.rise * unit,
   };
   const contact = {x:point.x + track.offset * unit, y:point.y, contact:1, clearance:0};
-  if (fromRest && t < .28) {
-    const first = t < .14;
+  if (fromRest && t < (rightLead ? .16 : .28)) {
+    const first = rightLead || t < .14;
     const runLevel = first ? .15 : .5;
-    const x = point.x + pose.facing * (first ? 0 : 4) * unit;
+    // The turn ends with the boots just downhill of the node. Carry
+    // that offset through the two push-off poses to avoid a backward hop.
+    const x = pose.stairRunAfterAscent ? point.x - (first ? 8 : 10) * unit
+      : point.x + pose.facing * (first ? 0 : 4) * unit;
     return {kind:'launch',id:'stair-run-'+direction+'-launch-'+Number(!first),
       support, supportIndex, contact, pose:{...pose, x, floor:point.y, runLevel}};
   }
-  const scale = pose.height / track.referenceHeight;
+  // Start on the same foot and painting as a held stride. As the rear
+  // shoe lifts and joins the support, the arms unfold and the body rises.
+  // Both sheets use a single reference height each, including bent poses.
+  let sheet = direction;
+  if (gathering) {
+    const progress = pose.gatherProgress;
+    if (progress >= .11) frame = sequence[1];
+    for (const f of track.collect[support]) {
+      if (f.at > progress) break;
+      sheet = 'collect';
+      frame = f;
+    }
+  }
+  const scale = pose.height / (sheet==='collect' ? track.collect.referenceHeight : track.referenceHeight);
   // The drop to the floor is deeper than one tread. Release the high toe
   // before the long landing stride, with no planted shadow during flight.
   const flight = leaving && t >= track.exit.at;
@@ -52,7 +71,7 @@ export function getStairRunPlacement(pose, {nodes, frames}) {
   const x = contact.x - frame.sole[0]*scale;
   const y = contact.y - frame.sole[1]*scale;
   return {
-    kind:'painted', flight, id:'stair-run-'+direction+'-v16-'+frame.cell,
+    kind:'painted', flight, sheet, id:'stair-run-'+sheet+(track.collect ? '-v17-' : '-v16-')+frame.cell,
     direction, frame, scale, support, supportIndex, contact, x, y,
     width:frames.cellWidth*scale, height:frames.cellHeight*scale,
     head:{x:x+frame.crown[0]*scale, y:y+frame.crown[1]*scale},
@@ -65,9 +84,9 @@ const SHIRT = {
   up:   [100,101,105,106,102,92,89,85,84,87,91,104,105,103,103,102],
   down: [96,96,97,100,98,99,99,99,96,97,98,100,96,97,96,95],
 };
-function grade({width,data},direction,frame) {
+function grade({width,data},direction,frame,shirt) {
   const down = direction === 'down';
-  const shirtGain = 96 / SHIRT[direction][frame.cell] - 1;
+  const shirtGain = 96 / shirt[frame.cell] - 1;
   const ramp = v => Math.min(1,Math.max(0,v));
   for (let i=0; i<data.length; i+=4) {
     if (!data[i+3]) continue;
@@ -84,21 +103,27 @@ function grade({width,data},direction,frame) {
     const contrast = 1 - lift*(.24 + .08*skin);
     const mid = 85 + 14*cloth + 31*khaki + 35*skin;
     const pedestal = (1-contrast)*mid;
-    data[i]   = r*contrast*(gain + skin*(down ? -.07 : .08) - .035*cloth) + pedestal + lift*8*hair;
-    data[i+1] = g*contrast*(gain + skin*(down ? -.16 : .05)) + pedestal + lift*9*hair;
+    // Settle the bright rim light towards the palette of the turn sheet.
+    const rim = direction==='collect' ? 1-ramp((frame.cell%8-1)/6) : lift;
+    data[i]   = r*contrast*(gain + skin*(down ? -.07 : .08) - .035*cloth) + pedestal + rim*8*hair;
+    data[i+1] = g*contrast*(gain + skin*(down ? -.16 : .05)) + pedestal + rim*9*hair;
     data[i+2] = data[i+2]*contrast*(gain + skin*(down ? -.27 : -.10) - .075*khaki
-      + (down ? .025 : .10)*cloth) + pedestal + lift*11*hair;
+      + (down ? .025 : .10)*cloth) + pedestal + rim*11*hair;
   }
 }
 
-export function createStairRunRenderer({runUp,runDown,frames,nodes,runRenderer}) {
+export function createStairRunRenderer({runUp,runDown,runStop,frames,nodes,runRenderer}) {
   const {columns,cellWidth:w,cellHeight:h} = frames;
-  const drawings = {up:new Map(),down:new Map()};
-  for (const [direction,atlas] of Object.entries({up:runUp,down:runDown})) {
+  const drawings = {};
+  const sheets = {up:runUp,down:runDown};
+  if (frames.tracks.up.collect) sheets.collect=runStop;
+  for (const [direction,atlas] of Object.entries(sheets)) {
+    const track=direction==='collect' ? frames.tracks.up.collect : frames.tracks[direction];
+    drawings[direction] = new Map();
     if (atlas.width!==columns*w || atlas.height!==4*h) throw new Error('Invalid stair run atlas');
-    const {L,R} = frames.tracks[direction];
+    const {L,R} = track;
     const sequence = [...L,...R];
-    if (frames.tracks[direction].exit) sequence.push(frames.tracks[direction].exit);
+    if (track.exit) sequence.push(track.exit);
     for (const frame of sequence) {
       const image=document.createElement('canvas');
       image.width=w; image.height=h;
@@ -106,15 +131,15 @@ export function createStairRunRenderer({runUp,runDown,frames,nodes,runRenderer})
       const {cell}=frame;
       ctx.drawImage(atlas,cell%columns*w,Math.floor(cell/columns)*h,w,h,0,0,w,h);
       const pixels=ctx.getImageData(0,0,w,h);
-      grade(pixels,direction,frame);
+      grade(pixels,direction,frame,track.shirt ?? SHIRT[direction]);
       ctx.putImageData(pixels,0,0);
       drawings[direction].set(cell,image);
     }
   }
   const placement = pose => getStairRunPlacement(pose,{nodes,frames});
   return {
-    source:{renderer:'whole-painted-stair-run-v16',frameCount:drawings.up.size+drawings.down.size,
-      grading:'stair-run-static-v16'},
+    source:{renderer:'whole-painted-stair-run-v17',frameCount:Object.values(drawings).reduce((n,s)=>n+s.size,0),
+      grading:'stair-run-static-v17'},
     getPlacement:placement,
     getArtwork(pose){return placement(pose).id;},
     getFootprints(pose){
@@ -127,7 +152,7 @@ export function createStairRunRenderer({runUp,runDown,frames,nodes,runRenderer})
       ctx.save();
       ctx.imageSmoothingEnabled=true;
       ctx.imageSmoothingQuality='high';
-      ctx.drawImage(drawings[d.direction].get(d.frame.cell),d.x,d.y,d.width,d.height);
+      ctx.drawImage(drawings[d.sheet].get(d.frame.cell),d.x,d.y,d.width,d.height);
       ctx.restore();
     },
   };
