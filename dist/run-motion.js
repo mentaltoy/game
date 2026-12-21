@@ -16,17 +16,29 @@ const smoother = t => t * t * t * (t * (t * 6 - 15) + 10);
  */
 export function createGroundLocomotion({
   x, min, max, height, floor, speed = 160,
-  runSpeed = speed * 2, runStride = height * 1.10, facing = 1,
+  runSpeed = speed * 2, runStride = height * 1.10, facing = 1, runEntry = null,
 }) {
-  if (![runSpeed, runStride].every(Number.isFinite) || runSpeed < speed || runStride <= 0) {
+  if (![runSpeed, runStride].every(Number.isFinite) || runSpeed < speed || runStride <= 0
+    || (runEntry && (!Number.isFinite(runEntry.phase) || !Number.isFinite(runEntry.speed) || runEntry.speed <= 0))) {
     throw new Error('Invalid running speed or stride.');
   }
   const ground = createMotion({ x, min, max, height, floor, speed });
   ground.facing = facing < 0 ? -1 : 1;
+  // A stair exit already has momentum and a full-weight painted contact.
+  // Its very first flat frame must carry both, even if input changes next.
+  if (runEntry) {
+    ground.velocity = ground.facing * runEntry.speed;
+    ground.maxSpeed = runEntry.speed;
+    ground.walkPhase = wrap(runEntry.phase);
+    ground.walkWeight = ground.blend.from = ground.blend.to = 1;
+    ground.settled = false;
+    ground.mode = 'walking';
+  }
+  const locomotion = runEntry ? 'run' : 'walk';
   return {
     ground, walkSpeed: speed, runSpeed, runStride,
-    locomotion: 'walk', runPhase: 0, driveSpeed: speed,
-    pendingLocomotion: 'walk', runTransition: null,
+    locomotion, runPhase: ground.walkPhase, driveSpeed: ground.maxSpeed,
+    pendingLocomotion: locomotion, runTransition: null,
   };
 }
 
@@ -41,8 +53,9 @@ function changeMode(state, mode, phase) {
   else state.ground.walkPhase = wrap(phase);
 }
 
-function substep(state, wanted, dt, running, runAllowed) {
+function substep(state, wanted, dt, running, runAllowed, stairApproach) {
   const ground = state.ground;
+  const wasRunning = state.locomotion === 'run';
   if (state.runTransition) {
     const transition = state.runTransition;
     transition.elapsed = Math.min(MODE_POSE_TIME, transition.elapsed + dt);
@@ -68,8 +81,17 @@ function substep(state, wanted, dt, running, runAllowed) {
   // On a stair approach, begin slowing immediately while the running pose
   // finishes its current support. This avoids reserving half a room for a
   // worst-case contact delay followed by a separate deceleration.
-  const speedTarget = previousMode === 'run' && continuing && runAllowed ? state.runSpeed : state.walkSpeed;
+  let speedTarget = previousMode === 'run' && continuing && runAllowed ? state.runSpeed : state.walkSpeed;
   const speedChange = Math.max(state.runSpeed - state.walkSpeed, state.walkSpeed) / MODE_SPEED_TIME;
+  const boundary = wanted > 0 ? ground.max : ground.min;
+  if (stairApproach && previousMode === 'run' && requested === 'run') {
+    // Reserve 5% of the speed change for tracking the discrete target and
+    // aim one tick ahead so the last flat stride matches the first tread.
+    const remaining = Math.abs(boundary - ground.x);
+    const brake = speedChange * .95;
+    const arrival = Math.sqrt(stairApproach.speed ** 2 + 2 * brake * remaining) - brake * dt;
+    speedTarget = Math.min(speedTarget, Math.max(stairApproach.speed, arrival));
+  }
   state.driveSpeed = approach(state.driveSpeed, speedTarget, speedChange * dt);
 
   // A run brakes over .24s instead of using the walk's short .14s stop.
@@ -102,14 +124,19 @@ function substep(state, wanted, dt, running, runAllowed) {
       changeMode(state, requested, contact + remainder / nextStride);
     }
   }
+  if (stairApproach && !wasRunning && state.locomotion === 'run') {
+    // Choose the starting phase while the run is still hidden. The same
+    // distance-driven stride will then reach the join on the intended foot.
+    state.runPhase = wrap(stairApproach.phase - Math.abs(boundary - ground.x) / state.runStride);
+  }
 }
 
-export function updateGroundLocomotion(state, input, dt, { running = false, runAllowed = true } = {}) {
+export function updateGroundLocomotion(state, input, dt, { running = false, runAllowed = true, stairApproach = null } = {}) {
   const wanted = Math.sign(Number.isFinite(input) ? input : 0);
   let remaining = clamp(Number.isFinite(dt) ? dt : 0, 0, .1);
   while (remaining > 1e-9) {
     const step = Math.min(STEP, remaining);
-    substep(state, wanted, step, !!running, !!runAllowed);
+    substep(state, wanted, step, !!running, !!runAllowed, stairApproach);
     remaining -= step;
   }
   return state;

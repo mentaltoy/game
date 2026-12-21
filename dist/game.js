@@ -1,10 +1,11 @@
-import { createGroundLocomotion, updateGroundLocomotion, getGroundLocomotionPose } from './run-motion.js?v=9';
+import { createGroundLocomotion, updateGroundLocomotion, getGroundLocomotionPose } from './run-motion.js?v=16';
 import { createSpriteRenderer } from './sprite-renderer.js?v=8';
 import { attachScreenInput } from './screen-input.js?v=8';
-import { createRoomMotion, updateRoomMotion, getRoomPose } from './room-motion.js?v=15';
+import { createRoomMotion, updateRoomMotion, getRoomPose } from './room-motion.js?v=16';
 import { drawForeground } from './room-layout.js?v=8';
 import { createDescentRenderer } from './descent-renderer-v15.js?v=15';
 import { createAscentRenderer } from './ascent-renderer-v14.js?v=15';
+import { createStairRunRenderer } from './stair-run-renderer-v16.js?v=16';
 import { createRunRenderer, chooseRunFrame, RUN_STRIDE_HEIGHT, RUN_PERIOD } from './run-renderer-v10.js?v=10';
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
@@ -21,7 +22,7 @@ const inputs = new Map();
 const walkKeys = new Set();
 let walkMode = false;
 const studio = document.body.dataset.studio === 'true';
-let world, motion, renderer, stairRenderer, descentRenderer, runRenderer, pose, background;
+let world, motion, renderer, stairRenderer, stairRunRenderer, descentRenderer, runRenderer, pose, background;
 let lastTime = 0, animation = 0, initialized = false;
 let view = { scale: 1, x: 0, y: 0 };
 
@@ -63,7 +64,8 @@ function render() {
   pose = studio ? getGroundLocomotionPose(motion) : getRoomPose(motion);
   const paintPose = !studio && stairRenderer.prepareGroundPose
     ? stairRenderer.prepareGroundPose(pose,{isAirborne:pose.locomotion==='run' && !pose.runTransition && !!chooseRunFrame(pose)?.flight}) : pose;
-  const actor = pose.surface === 'stairs' ? stairRenderer : pose.locomotion === 'run' || pose.runTransition ? runRenderer : renderer;
+  const actor = pose.surface === 'stairs' ? (pose.stairRunning || pose.stairRunHold ? stairRunRenderer : stairRenderer)
+    : pose.locomotion === 'run' || pose.runTransition ? runRenderer : renderer;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#101615'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
@@ -84,7 +86,8 @@ function render() {
   canvas.dataset.motion = pose.turn ? 'turning' : pose.settled ? 'idle' : pose.locomotion === 'run' ? 'running' : 'walking';
   canvas.dataset.turnProgress = pose.turn ? pose.turn.progress.toFixed(3) : '';
   canvas.dataset.facing = pose.facing === 1 ? 'right' : 'left';
-  canvas.dataset.revision = '15';
+  canvas.dataset.revision = '16';
+  canvas.dataset.stairRunning = String(!!pose.stairRunning);
   canvas.dataset.descentProgress = Number.isFinite(pose.descentProgress)?pose.descentProgress.toFixed(4):'';
   canvas.dataset.stairMode = pose.surface==='stairs'?pose.mode:'';
   canvas.dataset.ascentProgress = Number.isFinite(pose.ascentProgress)?pose.ascentProgress.toFixed(4):'';
@@ -98,7 +101,7 @@ function render() {
   canvas.dataset.head = renderer.source.head;
   canvas.dataset.device = actor.source.device ?? renderer.source.device;
   canvas.dataset.artwork = pose.surface === 'stairs'
-    ? stairRenderer.getArtwork(paintPose) : pose.locomotion === 'run' || pose.runTransition ? 'run-painted-v10' : 'walk-approved-v4';
+    ? actor.getArtwork(paintPose) : pose.locomotion === 'run' || pose.runTransition ? 'run-painted-v10' : 'walk-approved-v4';
   const source = canvas.dataset.artwork.startsWith('stair-descent-') ? descentRenderer.source : actor.source;
   canvas.dataset.grade = source.grading ?? renderer.source.grade;
   canvas.dataset.renderer = source.renderer;
@@ -223,14 +226,15 @@ new ResizeObserver(resize).observe(stage);
 window.visualViewport?.addEventListener('resize', resize);
 
 try {
-  const [images,ascentFrames,transitionFrames,downFrames] = await Promise.all([
+  const [images,ascentFrames,transitionFrames,downFrames,stairRunFrames] = await Promise.all([
     Promise.all([
       'interior', 'walk-approved-v4', 'turn-painted-v4', 'walk-bridges-v4', 'walk-completion-v4',
       'walk-bridges-v5-arms', 'walk-completion-v5-arms', 'walk-start-v5-arms', 'device-hidden-v6',
       'run-painted-v10', 'run-device-hidden-v10', 'run-transitions-v9', 'run-transitions-device-hidden-v9',
       'stair-up-v14', 'stair-transitions-v14', 'stair-down-v15', 'stair-links-v15',
+      'stair-run-up-v16','stair-run-down-v16',
     ].map(name=>loadImage('assets/'+name+'.png'))),
-    ...['stair-up-v14','stair-transitions-v14','stair-down-v15'].map(async name=>{
+    ...['stair-up-v14','stair-transitions-v14','stair-down-v15','stair-run-v16'].map(async name=>{
       const response=await fetch('assets/'+name+'.json');
       if(!response.ok)throw new Error('Pose delle scale non disponibili');
       return response.json();
@@ -238,7 +242,7 @@ try {
   ]);
   const [room,walkImage,turnImage,bridgeImage,extraImage,armBridgeImage,armExtraImage,armStartImage,
     devicePatchAtlas,runImage,runPatch,transitionImage,transitionDevicePatchAtlas,
-    atlas,transitionAtlas,downAtlas,downLinks] = images;
+    atlas,transitionAtlas,downAtlas,downLinks,runUp,runDown] = images;
   background = room;
   renderer = createSpriteRenderer({ walkImage,turnImage,bridgeImage,extraImage,armBridgeImage,armExtraImage,
     armStartImage,devicePatchAtlas,extraColumns:2,extraRows:2,extraTimes:[.365,.865,null],extraSettleCell:3 });
@@ -250,8 +254,9 @@ try {
   motion = studio
     ? createGroundLocomotion({ x: world.width * .5, min: world.width * .174, max: world.width * .826, height: world.characterHeight, floor: world.floor, speed: 250, runStride, runSpeed })
     : createRoomMotion({ world, x:world.width*(onLanding ? .715 : .354), facing:onLanding?-1:1,
-        height:world.characterHeight, speed:160, runStride, runSpeed, supportLockedAscent:true, supportLockedDescent:true });
+        height:world.characterHeight, speed:160, runStride, runSpeed, supportLockedAscent:true, supportLockedDescent:true, runStairs:true });
   if (!studio) {
+    stairRunRenderer=createStairRunRenderer({runUp,runDown,runRenderer,frames:stairRunFrames,nodes:motion.nodes});
     descentRenderer=createDescentRenderer({atlas:downAtlas,links:downLinks,frames:downFrames,groundRenderer:renderer,nodes:motion.nodes});
     stairRenderer=createAscentRenderer({atlas,frames:ascentFrames,transitionAtlas,transitionFrames,groundRenderer:renderer,
       legacyRenderer:descentRenderer,nodes:motion.nodes});

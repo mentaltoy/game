@@ -1,14 +1,20 @@
-# Interno 01 — prototipo di movimento V15
+# Interno 01 — prototipo di movimento V16
 
 Prototipo browser statico di un'avventura laterale per iPhone, con personaggio e scenario dipinti. «Interno 01» e il nome tecnico `painted-walk-study` sono provvisori: non sono il titolo definitivo del gioco. Il codice usa Canvas e moduli JavaScript, senza dipendenze di esecuzione esterne.
 
-## Stato e pubblicazione
+## Corsa sulle scale
 
-**[Gioca dalla sommità della scala](https://isola-prototipo.vercel.app/?v=15&start=scala)** · [Partenza normale](https://isola-prototipo.vercel.app/?v=15) · [Video della discesa](art/stairs-v15/discesa-v15.mp4)
+**[Gioca dalla stanza](https://isola-prototipo.vercel.app/?v=16)** · [Parti in cima alla scala](https://isola-prototipo.vercel.app/?v=16&start=scala) · [Guarda il video](art/stair-run-v16/corsa-scale-v16.mp4)
 
-Tieni premuta la metà sinistra dello schermo o la freccia sinistra. Il personaggio alterna gli appoggi, termina il passo se rilasci il comando e riparte dalla posizione raggiunta. Per risalire tieni premuto a destra. Restano invariati salita, camminata, corsa e comandi invisibili sul telefono.
+Tieni premuta la metà destra dello schermo per correre verso la porta. Tieni premuta quella sinistra per tornare nel laboratorio. Se lasci il dito a metà scala, il personaggio completa il passo e aspetta sul gradino. Per procedere piano attiva **Cammina**. Da tastiera usa le frecce o A e D, con Maiusc per camminare.
 
-V15 online su Vercel. Superati 91 test in locale e nel build. Gli asset e il codice aggiornati corrispondono ai file pubblici verificati via HTTP. Prove dei comandi in una simulazione Canvas con eventi touch e tastiera. La prova su iPhone fisico resta da fare. [Disegni, appoggi e limiti](art/stairs-v15/README.md) · [Registro del rilascio](releases/descent-v15.json)
+La corsa ha 14 disegni di salita e 15 di discesa, con una posa dedicata all’uscita sul pavimento. I cinque gradini richiedono 1,4 secondi per salire e 1,2 per scendere in corsa continua. La camminata conserva i cicli V14 e V15.
+
+Sono passati 101 test in locale e su Vercel. Il confronto HTTP ha confermato entrambe le partenze e i file di gioco aggiornati. La prova su iPhone fisico resta da fare. [Tavole, misure e limiti](art/stair-run-v16/README.md) · [Registro V16](releases/stair-run-v16.json)
+
+## Storico della discesa V15
+
+La discesa a passo normale usa 25 figure intere. La V15 aveva superato 91 test in locale e su Vercel. [Video della discesa](art/stairs-v15/discesa-v15.mp4) · [Disegni, appoggi e limiti](art/stairs-v15/README.md) · [Registro V15](releases/descent-v15.json)
 
 ## Storico della salita V14
 

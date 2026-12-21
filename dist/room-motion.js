@@ -1,12 +1,15 @@
 import { createGroundLocomotion, updateGroundLocomotion, getGroundLocomotionPose,
-  getRunApproachDistance } from './run-motion.js?v=9';
-import { createStairMotion, updateStairMotion, getStairPose } from './stair-motion.js?v=15';
+  getRunApproachDistance } from './run-motion.js?v=16';
+import { createStairMotion, updateStairMotion, getStairPose, getStairRunApproachSpeed } from './stair-motion.js?v=16';
 import { getRoomBounds, getRoomStairs } from './room-layout.js?v=8';
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const SIMULATION_STEP = 1 / 240;
+// In the mirrored V10 run, the far foot is L uphill and R downhill.
+const FAR_CONTACT = .471534;
+const NEAR_CONTACT = .896235;
 
-function makeGround(state, surface, x, facing) {
+function makeGround(state, surface, x, facing, runEntry = null) {
   const lower = surface === 'lower';
   const entry = lower ? state.nodes[0] : state.nodes.at(-1);
   const ground = createGroundLocomotion({
@@ -18,20 +21,21 @@ function makeGround(state, surface, x, facing) {
     speed: state.speed,
     runSpeed: state.runSpeed,
     runStride: state.runStride,
-    facing,
+    facing, runEntry,
   });
   state.surface = surface;
   state.ground = ground;
   state.stairs = null;
 }
 
-function makeStairs(state, index, facing) {
+function makeStairs(state, index, facing, runningEntry = false) {
   state.stairs = createStairMotion({
     nodes: state.nodes, height: state.height, index, facing,
     supportLockedAscent: state.supportLockedAscent, ascentStepDuration: state.ascentStepDuration,
     ascentGatherDuration: state.ascentGatherDuration,
     supportLockedDescent: state.supportLockedDescent, descentStepDuration: state.descentStepDuration,
     descentGatherDuration: state.descentGatherDuration,
+    runStairs: state.runStairs, runningEntry,
   });
   state.ground = null;
   state.surface = 'stairs';
@@ -41,7 +45,7 @@ function makeStairs(state, index, facing) {
 export function createRoomMotion({ world, x, facing = 1, height = world?.characterHeight, speed = 160,
   runSpeed = speed * 2, runStride = height * 1.10,
   supportLockedAscent = false, ascentStepDuration = .45, ascentGatherDuration = .32,
-  supportLockedDescent = false, descentStepDuration = .41, descentGatherDuration = .28 }) {
+  supportLockedDescent = false, descentStepDuration = .41, descentGatherDuration = .28, runStairs = false }) {
   if (!world || ![world.width, world.height, x, height, speed, runSpeed, runStride].every(Number.isFinite)
     || world.width <= 0 || world.height <= 0 || height <= 0 || speed <= 0 || runSpeed < speed || runStride <= 0
     || !Number.isFinite(ascentStepDuration) || ascentStepDuration <= 0
@@ -52,7 +56,7 @@ export function createRoomMotion({ world, x, facing = 1, height = world?.charact
   }
   const dimensions = { width: world.width, height: world.height };
   const state = {
-    world: dimensions, height, speed, runSpeed, runStride,
+    world: dimensions, height, speed, runSpeed, runStride, runStairs: !!runStairs,
     supportLockedAscent: !!supportLockedAscent, ascentStepDuration, ascentGatherDuration,
     supportLockedDescent: !!supportLockedDescent, descentStepDuration, descentGatherDuration,
     bounds: getRoomBounds(dimensions), nodes: getRoomStairs(dimensions),
@@ -75,14 +79,19 @@ export function createRoomMotion({ world, x, facing = 1, height = world?.charact
 
 function substep(state, input, dt, running) {
   if (state.surface === 'stairs') {
-    updateStairMotion(state.stairs, input, dt);
+    updateStairMotion(state.stairs, input, dt, { running });
     const pose = getStairPose(state.stairs);
-    // On release the stair controller reports no requested exit. Once the
-    // feet have actually collected on the lower floor, hand it back to the
-    // ground controller so idle, reflection and a return turn share one pose.
+    if (pose.mode === 'run-exit') {
+      makeGround(state, pose.facing > 0 ? 'upper' : 'lower', pose.x, pose.facing,
+        { speed: pose.speed, phase: NEAR_CONTACT });
+      return;
+    }
+    // On release the stair controller reports no requested exit. Once both
+    // feet have collected at a join, give idle and any return turn to ground.
     const stoppedAtFoot = state.supportLockedDescent && !input && pose.index === 0;
-    if (pose.settled && (pose.exitDirection || stoppedAtFoot)) {
-      const surface = pose.exitDirection > 0 ? 'upper' : 'lower';
+    const stoppedRun = state.stairs.lastStepWasRun && !input && (pose.index === 0 || pose.index === state.nodes.length - 1);
+    if (pose.settled && (pose.exitDirection || stoppedAtFoot || stoppedRun)) {
+      const surface = pose.index === 0 ? 'lower' : 'upper';
       makeGround(state, surface, pose.x, pose.facing);
     }
     // The new ground instance advances on the next simulation tick, after the
@@ -94,22 +103,25 @@ function substep(state, input, dt, running) {
   const towards = input || Math.sign(previous.velocity) || previous.facing;
   const towardsStairs = state.surface === 'lower' ? towards > 0 : towards < 0;
   const boundary = state.surface === 'lower' ? state.nodes[0].x : state.nodes.at(-1).x;
-  const runAllowed = !towardsStairs || Math.abs(boundary - previous.x) > getRunApproachDistance(state.ground);
-  updateGroundLocomotion(state.ground, input, dt, { running, runAllowed });
+  const approach = state.runStairs && running && towardsStairs && input
+    ? { speed: getStairRunApproachSpeed(state.nodes, input), phase: FAR_CONTACT } : null;
+  const runAllowed = !!approach || !towardsStairs || Math.abs(boundary - previous.x) > getRunApproachDistance(state.ground);
+  updateGroundLocomotion(state.ground, input, dt, { running, runAllowed, stairApproach: approach });
   const pose = getGroundLocomotionPose(state.ground);
-  if (!pose.settled || !input) return;
+  const runningEntry = !!approach && pose.locomotion === 'run' && !pose.turn;
+  if ((!pose.settled && !runningEntry) || !input) return;
   const lower = state.surface === 'lower';
   const index = lower ? 0 : state.nodes.length - 1;
   const direction = lower ? 1 : -1;
   if (input === direction && pose.facing === direction && pose.x === state.nodes[index].x) {
-    makeStairs(state, index, pose.facing);
+    makeStairs(state, index, pose.facing, runningEntry);
   }
 }
 
 /**
  * Uses the controllers' existing fixed step size at the connecting boundary,
  * so a 30/60/120 Hz display does not add an extra frame of handoff delay.
- * Neither underlying controller nor the approved flat-ground gait is changed.
+ * The stair run is opt-in. Walking still uses the original settled handoff.
  */
 export function updateRoomMotion(state, input, dt, { running = false } = {}) {
   const wanted = Math.sign(Number.isFinite(input) ? input : 0);
@@ -123,8 +135,12 @@ export function updateRoomMotion(state, input, dt, { running = false } = {}) {
 }
 
 export function getRoomPose(state) {
-  const pose = state.surface === 'stairs'
-    ? { ...getStairPose(state.stairs), locomotion: 'walk', runPhase: 0, runWeight: 0, runLevel: 0, runTransition: null }
-    : getGroundLocomotionPose(state.ground);
-  return { ...pose, surface: state.surface };
+  if (state.surface !== 'stairs') return { ...getGroundLocomotionPose(state.ground), surface: state.surface };
+  const pose = getStairPose(state.stairs);
+  const level = pose.stairRunning ? 1 : 0;
+  const near = pose.supportFoot === (pose.facing === 1 ? 1 : 0);
+  const start = near ? NEAR_CONTACT : FAR_CONTACT, end = near ? FAR_CONTACT + 1 : NEAR_CONTACT;
+  return { ...pose, surface: state.surface, locomotion: level ? 'run' : 'walk',
+    runPhase: level ? (start + (end - start) * pose.stepPhase) % 1 : 0,
+    runWeight: level, runLevel: level, runTransition: null };
 }

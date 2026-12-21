@@ -1,4 +1,10 @@
-# Interno 01 — discesa V15, 20 dicembre 2026
+# Interno 01 — corsa sulle scale V16, 21 dicembre 2026
+
+La V16 aggiunge due cicli di corsa nella stanza. La scelta dell’andatura segue il comando esistente. Conservare la camminata in piano, le scale a passo normale V14 e V15, il fondale, la ringhiera e le metà touch invisibili. Il nuovo materiale è in [art/stair-run-v16](art/stair-run-v16/README.md). Il [registro V16](releases/stair-run-v16.json) riporta tempi, file e verifiche.
+
+Per la prossima revisione osservare l’estensione in salita, l’uscita sul pavimento e la raccolta dei piedi prima dell’inversione. L’ancora fissa corrisponde a un punto della suola. Ricontrollare anche tallone, piede libero e alternanza delle braccia. La valutazione della corsa da parte di Nicola resta aperta.
+
+## Storico · Interno 01 — discesa V15, 20 dicembre 2026
 
 La richiesta di Nicola di rivedere la discesa supera il precedente vincolo di conservare la V9. La V15 usa 25 figure intere nella stanza. La valutazione artistica di Nicola resta aperta. Per ripetere la prova partire da [in cima alla scala](https://isola-prototipo.vercel.app/?v=15&start=scala). Conservare la partenza normale senza il parametro start, la salita V14, il piano, il fondale e i comandi invisibili.
 
