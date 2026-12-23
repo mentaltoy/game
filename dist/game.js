@@ -1,6 +1,9 @@
+import {createExploration,advanceExploration,getExplorationPose,requestJump} from './exploration-v19.js?v=19';
+import {createJumpRenderer} from './jump-renderer-v19.js?v=19';
+import {createPassageRenderer,paintScene,paintShade} from './passage-renderer-v19.js?v=19';
 import { createGroundLocomotion, updateGroundLocomotion, getGroundLocomotionPose } from './run-motion.js?v=16';
 import { createSpriteRenderer } from './sprite-renderer.js?v=8';
-import { attachScreenInput } from './screen-input.js?v=8';
+import { attachScreenInput } from './screen-input.js?v=19';
 import { createRoomMotion, updateRoomMotion, getRoomPose } from './room-motion.js?v=18';
 import { drawForeground } from './room-layout.js?v=8';
 import { createDescentRenderer } from './descent-renderer-v15.js?v=15';
@@ -22,6 +25,14 @@ const inputs = new Map();
 const walkKeys = new Set();
 let walkMode = false;
 const studio = document.body.dataset.studio === 'true';
+const options = new URLSearchParams(window.location.search);
+const expanded = !studio && (options.get('v')==='19' || options.get('start')==='tunnel');
+const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let journey, jumpRenderer, passageRenderer, paintings;
+function currentPose() {
+  if(journey)return getExplorationPose(journey);
+  return studio ? getGroundLocomotionPose(motion) : getRoomPose(motion);
+}
 let world, motion, renderer, stairRenderer, stairRunRenderer, descentRenderer, runRenderer, pose, background;
 let lastTime = 0, animation = 0, initialized = false;
 let view = { scale: 1, x: 0, y: 0 };
@@ -61,32 +72,52 @@ function drawFootShadow(foot) {
 
 function render() {
   if (!initialized) return;
-  pose = studio ? getGroundLocomotionPose(motion) : getRoomPose(motion);
+  pose = currentPose();
   const paintPose = !studio && stairRenderer.prepareGroundPose
-    ? stairRenderer.prepareGroundPose(pose,{isAirborne:pose.locomotion==='run' && !pose.runTransition && !!chooseRunFrame(pose)?.flight}) : pose;
-  const actor = pose.surface === 'stairs' ? (pose.stairRunning || pose.stairRunHold || pose.stairRunGather ? stairRunRenderer : stairRenderer)
+    ? stairRenderer.prepareGroundPose(pose,{isAirborne:pose.jumpPhase==='air' || pose.locomotion==='run' && !pose.runTransition && !!chooseRunFrame(pose)?.flight}) : pose;
+  const actor = pose.jumpPhase ? jumpRenderer : pose.passage && !pose.turn ? passageRenderer
+    : pose.surface === 'stairs' ? (pose.stairRunning || pose.stairRunHold || pose.stairRunGather ? stairRunRenderer : stairRenderer)
     : pose.locomotion === 'run' || pose.runTransition ? runRenderer : renderer;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#101615'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0,0,world.width,world.height); ctx.clip();
+  if(journey)ctx.translate(-journey.camera,0);
   if (studio) {
     ctx.fillStyle = '#cbc9bf'; ctx.fillRect(0, 0, world.width, world.height);
     ctx.fillStyle = '#c4c3b9'; ctx.fillRect(0, world.floor, world.width, world.height - world.floor);
     ctx.strokeStyle = '#aaa99f'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(0, world.floor); ctx.lineTo(world.width, world.floor); ctx.stroke();
-  } else ctx.drawImage(background, 0, 0, world.width, world.height);
+  } else if(journey) paintScene(ctx,journey,paintings,animate);
+  else ctx.drawImage(background, 0, 0, world.width, world.height);
   ctx.save();
-  ctx.beginPath(); ctx.rect(0, world.floor, world.width, world.height * .914 - world.floor); ctx.clip();
-  if (!studio && pose.surface === 'lower') actor.draw(ctx, paintPose, { alpha: .085, reflection: true });
+  const tunnel=pose.surface==='tunnel';
+  const floor=tunnel ? pose.floor : world.floor;
+  ctx.beginPath(); ctx.rect(journey?.camera??0, floor, world.width, world.height * (tunnel ? .864 : .914) - floor); ctx.clip();
+  if (!studio && (pose.surface === 'lower' || tunnel)) actor.draw(ctx, paintPose, { alpha: tunnel ? .16 : .085, reflection: true });
   ctx.restore();
   for (const footprint of actor.getFootprints(paintPose)) drawFootShadow(footprint);
   actor.draw(ctx, paintPose);
-  if (!studio) drawForeground(ctx, background, world);
+  if (!studio && !tunnel) drawForeground(ctx, background, world);
+  ctx.restore();
+  if(journey) {
+    paintShade(ctx,journey);
+    if(canvas.dataset.scene!==journey.scene) {
+      document.querySelector('.scene-name').textContent=tunnel?'Galleria · 02':'Interno · 01';
+      canvas.dataset.scene=journey.scene;
+    }
+    canvas.dataset.door=journey.door.toFixed(3);
+    canvas.dataset.camera=journey.camera.toFixed(2);
+    canvas.dataset.jump=pose.jumpPhase??'';
+    canvas.dataset.lift=(pose.jumpLift??0).toFixed(2);
+    canvas.dataset.passage=pose.passage??'';
+  }
   canvas.dataset.position = pose.x.toFixed(2);
-  canvas.dataset.motion = pose.turn ? 'turning' : pose.settled ? 'idle' : pose.locomotion === 'run' ? 'running' : 'walking';
+  canvas.dataset.motion = pose.passage ? 'crossing' : pose.jumpPhase ? 'jumping' : pose.turn ? 'turning' : pose.settled ? 'idle' : pose.locomotion === 'run' ? 'running' : 'walking';
   canvas.dataset.turnProgress = pose.turn ? pose.turn.progress.toFixed(3) : '';
   canvas.dataset.facing = pose.facing === 1 ? 'right' : 'left';
-  canvas.dataset.revision = '18';
+  canvas.dataset.revision = expanded?'19':'18';
   canvas.dataset.stairRunning = String(!!pose.stairRunning);
   canvas.dataset.descentProgress = Number.isFinite(pose.descentProgress)?pose.descentProgress.toFixed(4):'';
   canvas.dataset.stairMode = pose.surface==='stairs'?pose.mode:'';
@@ -100,7 +131,8 @@ function render() {
   canvas.dataset.hair = renderer.source.hair;
   canvas.dataset.head = renderer.source.head;
   canvas.dataset.device = actor.source.device ?? renderer.source.device;
-  canvas.dataset.artwork = pose.surface === 'stairs'
+  canvas.dataset.artwork = pose.passage && pose.turn ? 'turn-painted-v4'
+    : pose.jumpPhase || pose.passage || pose.surface === 'stairs'
     ? actor.getArtwork(paintPose) : pose.locomotion === 'run' || pose.runTransition ? 'run-painted-v10' : 'walk-approved-v4';
   const source = canvas.dataset.artwork.startsWith('stair-descent-') ? descentRenderer.source : actor.source;
   canvas.dataset.grade = source.grading ?? renderer.source.grade;
@@ -131,23 +163,34 @@ function updateWalkButton() {
   const hint = document.querySelector('#hint');
   if (hint?.firstChild) hint.firstChild.textContent = `Tieni premuto a sinistra o a destra per ${walking ? 'camminare' : 'correre'}`;
 }
-function clearInputs() { inputs.clear(); walkKeys.clear(); updateButtons(); updateWalkButton(); }
+function clearInputs() { if(journey)journey.buffer=null; inputs.clear(); walkKeys.clear(); updateButtons(); updateWalkButton(); }
 walkButton?.addEventListener('click', () => {
   walkMode = !walkMode;
   updateWalkButton();
   render();
 });
-attachScreenInput({ element: document.querySelector('#experience'), onDirection: direction => setInput('screen-hold', direction) });
+function jump(direction) {
+  if(journey)requestJump(journey,direction,!walkMode && walkKeys.size===0);
+}
+attachScreenInput({ element: document.querySelector('#experience'), onDirection: direction => setInput('screen-hold', direction),
+  onJump:expanded ? jump : null });
 
+let lastAmbient=0;
 function tick(time) {
   const dt = lastTime ? Math.min((time - lastTime) / 1000, .05) : 0;
   lastTime = time;
   const wasSettled = pose?.settled;
   const previousFacing = pose?.facing;
-  if (studio) updateGroundLocomotion(motion, inputDirection(), dt, { running: !walkMode && walkKeys.size === 0 });
+  const previousDoor=journey?.door, previousCamera=journey?.camera;
+  if(journey)advanceExploration(journey,inputDirection(),dt,{running:!walkMode && walkKeys.size===0});
+  else if (studio) updateGroundLocomotion(motion, inputDirection(), dt, { running: !walkMode && walkKeys.size === 0 });
   else updateRoomMotion(motion, inputDirection(), dt, { running: !walkMode && walkKeys.size === 0 });
-  pose = studio ? getGroundLocomotionPose(motion) : getRoomPose(motion);
-  if (!pose.settled || !wasSettled || pose.facing !== previousFacing) render();
+  pose = currentPose();
+  if (!pose.settled || !wasSettled || pose.facing !== previousFacing || previousDoor!==journey?.door
+      || previousCamera!==journey?.camera || (animate && journey?.scene==='tunnel' && time-lastAmbient>=1000/24)) {
+    render();
+    lastAmbient=time;
+  }
   animation = requestAnimationFrame(tick);
 }
 
@@ -182,6 +225,12 @@ for (const [button, direction] of [[leftButton, -1], [rightButton, 1]]) {
 
 const keyDirections = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
 window.addEventListener('keydown', event => {
+  if(expanded && ['Space','ArrowUp','KeyW'].includes(event.code) && !event.altKey && !event.metaKey && !event.ctrlKey) {
+    if(event.code==='Space' && event.target.closest?.('button') && event.target.matches(':focus-visible'))return;
+    event.preventDefault();
+    if(!event.repeat)jump(inputDirection());
+    return;
+  }
   if (['ShiftLeft', 'ShiftRight'].includes(event.code)) {
     walkKeys.add(event.code); updateWalkButton(); return;
   }
@@ -226,9 +275,13 @@ new ResizeObserver(resize).observe(stage);
 window.visualViewport?.addEventListener('resize', resize);
 
 try {
-  const options = new URLSearchParams(window.location?.search);
-  const doubleAscent = !studio && options.get('passo') === '2';
-  const [images,ascentFrames,transitionFrames,downFrames,stairRunFrames] = await Promise.all([
+  const doubleAscent = !studio && (options.get('passo') === '2' || (expanded && options.get('passo')!=='1'));
+  if(expanded) {
+    canvas.setAttribute('aria-label',canvas.getAttribute('aria-label')+' Per saltare scorri verso l’alto oppure premi Spazio.');
+    document.querySelector('.keyboard-hint').textContent=' · ← / → · Maiusc per camminare · Spazio per saltare';
+    if(window.matchMedia('(pointer: coarse)').matches)document.querySelector('#hint').append(' · Scorri in alto per saltare');
+  }
+  const [images,ascentFrames,transitionFrames,downFrames,stairRunFrames,extra] = await Promise.all([
     Promise.all([
       'interior', 'walk-approved-v4', 'turn-painted-v4', 'walk-bridges-v4', 'walk-completion-v4',
       'walk-bridges-v5-arms', 'walk-completion-v5-arms', 'walk-start-v5-arms', 'device-hidden-v6',
@@ -241,7 +294,8 @@ try {
       const response=await fetch('assets/'+name+'.json');
       if(!response.ok)throw new Error('Pose delle scale non disponibili');
       return response.json();
-    })
+    }),
+    expanded ? Promise.all(['tunnel-v19','threshold-v19','jump-v19'].map(name=>loadImage('assets/'+name+'.png'))) : null,
   ]);
   const [room,walkImage,turnImage,bridgeImage,extraImage,armBridgeImage,armExtraImage,armStartImage,
     devicePatchAtlas,runImage,runPatch,transitionImage,transitionDevicePatchAtlas,
@@ -254,10 +308,17 @@ try {
   const runStride = world.characterHeight * RUN_STRIDE_HEIGHT;
   const runSpeed = runStride / RUN_PERIOD;
   const onLanding = options.get('start') === 'scala';
+  const roomOptions={ world, x:world.width*(onLanding ? .715 : .354), facing:onLanding?-1:1,
+    height:world.characterHeight, speed:160, runStride, runSpeed, supportLockedAscent:true, supportLockedDescent:true, runStairs:true, doubleAscent };
+  if(expanded) {
+    paintings={lab:room,tunnel:extra[0]};
+    passageRenderer=createPassageRenderer(extra[1]);
+    jumpRenderer=createJumpRenderer({atlas:extra[2],devicePatchAtlas:runPatch});
+    journey=createExploration(roomOptions,{start:options.get('start')});
+  }
   motion = studio
     ? createGroundLocomotion({ x: world.width * .5, min: world.width * .174, max: world.width * .826, height: world.characterHeight, floor: world.floor, speed: 250, runStride, runSpeed })
-    : createRoomMotion({ world, x:world.width*(onLanding ? .715 : .354), facing:onLanding?-1:1,
-        height:world.characterHeight, speed:160, runStride, runSpeed, supportLockedAscent:true, supportLockedDescent:true, runStairs:true, doubleAscent });
+    : journey?.room ?? createRoomMotion(roomOptions);
   if (!studio) {
     descentRenderer=createDescentRenderer({atlas:downAtlas,links:downLinks,frames:downFrames,groundRenderer:renderer,nodes:motion.nodes});
     stairRenderer=createAscentRenderer({atlas,frames:ascentFrames,transitionAtlas,transitionFrames,groundRenderer:renderer,
@@ -265,7 +326,7 @@ try {
     stairRunRenderer=createStairRunRenderer({runUp,runDown,runStop,runFlight,runRenderer,
       frames:stairRunFrames,nodes:motion.nodes});
   }
-  pose = studio ? getGroundLocomotionPose(motion) : getRoomPose(motion);
+  pose = currentPose();
   initialized = true;
   canvas.dataset.ready = 'true';
   loading.hidden = true;

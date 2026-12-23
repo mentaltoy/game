@@ -1,6 +1,16 @@
-# Interno 01 — prototipo di movimento V18
+# Interno 01 — prototipo di movimento V19
 
 Prototipo browser statico di un'avventura laterale per iPhone, con personaggio e scenario dipinti. «Interno 01» e il nome tecnico `painted-walk-study` sono provvisori: non sono il titolo definitivo del gioco. Il codice usa Canvas e moduli JavaScript, senza dipendenze di esecuzione esterne.
+
+## Galleria di vetro e salto V19
+
+**[Dal laboratorio](https://isola-prototipo.vercel.app/?v=19)** · [Direttamente nella galleria](https://isola-prototipo.vercel.app/?v=19&start=tunnel) · [Guarda il percorso](https://isola-prototipo.vercel.app/galleria-v19.mp4)
+
+Tieni premuta la metà destra dello schermo fino a superare le scale. La porta si apre quando ti avvicini. Continua a premere per attraversarla. Il tunnel si estende oltre la prima inquadratura. Per tornare in laboratorio tieni premuta la metà sinistra.
+
+Scorri verso l’alto per saltare in piano. Puoi farlo con lo stesso dito con cui corri. Da tastiera usa ← e → o A e D per muoverti, Maiusc per camminare e Spazio o ↑ per saltare. La V19 usa la falcata doppia in salita. Puoi provare anche i [gradini singoli](https://isola-prototipo.vercel.app/?v=19&passo=1).
+
+La V19 si attiva con `?v=19`. L'indirizzo senza parametri e i link V18 mantengono lo studio della scala. [Fondale e porta](art/tunnel-v19/README.md) · [Disegni del salto](art/jump-v19/README.md) · [Registro della prova](releases/tunnel-v19.json)
 
 ## Corsa sulle scale V18
 

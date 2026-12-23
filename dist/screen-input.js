@@ -31,7 +31,7 @@ function isControl(event, element) {
  * and accessible button inputs remain independent of this pointer channel.
  * Returns a cleanup function that releases captures and emits neutral input.
  */
-export function attachScreenInput({ element, onDirection }) {
+export function attachScreenInput({ element, onDirection, onJump }) {
   if (!element?.addEventListener || typeof onDirection !== 'function') {
     throw new TypeError('A game surface and an onDirection callback are required.');
   }
@@ -72,7 +72,7 @@ export function attachScreenInput({ element, onDirection }) {
     if (disposed || event.button !== 0 || isControl(event, element)) return;
     if (!directionAtScreenX(event.clientX, element.getBoundingClientRect())) return;
     if (event.cancelable) event.preventDefault();
-    pointers.set(event.pointerId, { x: event.clientX, order: ++sequence });
+    pointers.set(event.pointerId, { x: event.clientX, order: ++sequence, originX:event.clientX, originY:event.clientY, jumped:false });
     try { element.setPointerCapture(event.pointerId); } catch { /* Window listeners retain release safety. */ }
     publish();
   }
@@ -88,9 +88,30 @@ export function attachScreenInput({ element, onDirection }) {
     if (event.cancelable) event.preventDefault();
     pointer.x = event.clientX;
     publish();
+    swipe(pointer,event);
+  }
+  function swipe(pointer,event) {
+    if(!onJump || !Number.isFinite(event.clientY))return;
+    for(const other of pointers.values()) if(other.order>pointer.order)return;
+    if(event.clientY>pointer.originY) {
+      pointer.originX=event.clientX;
+      pointer.originY=event.clientY;
+    }
+    const dy=pointer.originY-event.clientY;
+    const dx=Math.abs(pointer.originX-event.clientX);
+    if(!pointer.jumped && dy>=32 && dy>dx*.85) {
+      pointer.jumped=true;
+      onJump(direction);
+    } else if(dx>48 && dy<20) {
+      pointer.originX=event.clientX;
+      pointer.originY=event.clientY;
+    } else if(pointer.jumped && dy<=7) pointer.jumped=false;
   }
   function pointerEnd(event) {
-    if (!pointers.delete(event.pointerId)) return;
+    const pointer=pointers.get(event.pointerId);
+    if(!pointer)return;
+    if(event.type==='pointerup')swipe(pointer,event);
+    pointers.delete(event.pointerId);
     releaseCapture(event.pointerId);
     publish();
   }

@@ -1,4 +1,10 @@
-# Interno 01 — arresto e falcata doppia in salita V18, 21 dicembre 2026
+# Interno 01 e galleria di vetro · V19, 23 dicembre 2026
+
+La prova V19 aggiunge la porta automatica percorribile in entrambi i versi, la galleria panoramica e il salto in piano. Conservarla all’[indirizzo dedicato](https://isola-prototipo.vercel.app/?v=19) e mantenere le precedenti varianti V18. La doppia falcata è attiva nella prova. Il parametro `passo=1` consente di riprovare la scala singola.
+
+Verificare il passaggio anche al rilascio del comando, il ritorno alla scala, l’appoggio dopo il salto e la gestione delle inversioni. La prova su iPhone fisico e la valutazione di Nicola sono aperte. Le tavole originali, i prompt e i limiti sono documentati in [Galleria](art/tunnel-v19/README.md) e [Salto](art/jump-v19/README.md). [Registro V19](releases/tunnel-v19.json)
+
+## Storico · Interno 01 — arresto e falcata doppia in salita V18, 21 dicembre 2026
 
 La [V18](art/stair-run-v18/README.md) uniforma la luce sui capelli e conserva l’appoggio durante l’arresto in cima. Confrontare la [variante a due gradini](https://isola-prototipo.vercel.app/?v=18&passo=2) con la [salita singola](https://isola-prototipo.vercel.app/?v=18) prima di cambiare l’andatura predefinita. Il parametro `passo=2` riguarda solo la corsa in salita. Conservare il primo passo singolo, l’alternanza degli appoggi, la conclusione della falcata quando si rilascia il comando e le due metà touch invisibili.
 

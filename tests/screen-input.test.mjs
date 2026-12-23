@@ -10,13 +10,13 @@ class Surface {
   }
   removeEventListener(type, handler) { this.listeners.get(type)?.delete(handler); }
   emit(type, props = {}) {
-    const event = { button: 0, pointerId: 1, clientX: 120, pointerType: 'touch', buttons: 1, cancelable: true,
+    const event = { type, button: 0, pointerId: 1, clientX: 120, pointerType: 'touch', buttons: 1, cancelable: true,
       prevented: false, preventDefault() { this.prevented = true; }, ...props };
     for (const listener of [...(this.listeners.get(type) || [])]) listener(event);
     return event;
   }
 }
-function fixture({ captureFails = false } = {}) {
+function fixture({ captureFails = false, onJump } = {}) {
   const win = new Surface(), doc = new Surface(), element = new Surface(), values = [], captures = new Set();
   const styles = new Map([['touch-action', 'pan-y']]), priority = new Map([['touch-action', 'important']]);
   doc.defaultView = win; element.ownerDocument = doc;
@@ -30,7 +30,7 @@ function fixture({ captureFails = false } = {}) {
   element.setPointerCapture = id => { if (captureFails) throw new Error('Capture unavailable'); captures.add(id); };
   element.hasPointerCapture = id => captures.has(id);
   element.releasePointerCapture = id => { captures.delete(id); element.emit('lostpointercapture', { pointerId: id }); };
-  const cleanup = attachScreenInput({ element, onDirection: direction => values.push(direction) });
+  const cleanup = attachScreenInput({ element, onJump, onDirection: direction => values.push(direction) });
   return { win, doc, element, values, captures, cleanup };
 }
 
@@ -129,4 +129,35 @@ test('cleanup releases movement, restores styles and detaches all listeners', ()
   f.element.emit('pointerdown'); f.win.emit('pointermove', { clientX: 440 });
   assert.deepEqual(f.values, [-1, 0]);
   for (const target of [f.element, f.doc, f.win]) for (const listeners of target.listeners.values()) assert.equal(listeners.size, 0);
+});
+
+test('swiping up from a held direction triggers once and can be rearmed',()=>{
+  const jumps=[];
+  const {element,win,values}=fixture({onJump:d=>jumps.push(d)});
+  element.emit('pointerdown',{clientY:240});
+  for(const clientY of [227,225,222])win.emit('pointermove',{clientY});
+  assert.deepEqual(jumps,[]);
+  for(const clientY of [207,190,130,104])win.emit('pointermove',{clientY});
+  assert.deepEqual(jumps,[-1]);
+  win.emit('pointermove',{clientY:241});
+  win.emit('pointermove',{clientY:160});
+  win.emit('pointerup',{clientY:160});
+  assert.deepEqual(jumps,[-1,-1]);
+  assert.deepEqual(values,[-1,0]);
+});
+
+test('a short swipe can finish on up but never on cancel, controls, or horizontal drag',()=>{
+  const jumps=[];
+  const {element,win}=fixture({onJump:d=>jumps.push(d)});
+  element.emit('pointerdown',{clientX:440,clientY:220});
+  win.emit('pointercancel',{clientX:440,clientY:110});
+  element.emit('pointerdown',{clientX:440,clientY:220,composedPath:()=>[{matches:()=>true},element]});
+  win.emit('pointerup',{clientX:440,clientY:110});
+  element.emit('pointerdown',{clientX:440,clientY:220});
+  win.emit('pointermove',{clientX:120,clientY:150});
+  win.emit('pointerup',{clientX:120,clientY:150});
+  assert.deepEqual(jumps,[]);
+  element.emit('pointerdown',{clientX:440,clientY:220});
+  win.emit('pointerup',{clientX:442,clientY:170});
+  assert.deepEqual(jumps,[1]);
 });
