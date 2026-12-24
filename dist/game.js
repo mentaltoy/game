@@ -1,10 +1,11 @@
 import {prepareOffline} from './offline-v20.js?v=20';
-import {createExploration,advanceExploration,getExplorationPose,requestJump} from './exploration-v19.js?v=19';
+import {createExploration,advanceExploration,getExplorationPose,requestJump,nearbyDoor,selectDoor} from './exploration-v19.js?v=21';
+import {hitsDoor,paintDoorPrompt} from './door-prompt-v21.js?v=21';
 import {createJumpRenderer} from './jump-renderer-v19.js?v=19';
-import {createPassageRenderer,paintScene,paintShade} from './passage-renderer-v19.js?v=20';
+import {createPassageRenderer,paintScene,paintShade} from './passage-renderer-v19.js?v=21';
 import { createGroundLocomotion, updateGroundLocomotion, getGroundLocomotionPose } from './run-motion.js?v=16';
 import { createSpriteRenderer } from './sprite-renderer.js?v=8';
-import { attachScreenInput } from './screen-input.js?v=19';
+import { attachScreenInput } from './screen-input.js?v=21';
 import { createRoomMotion, updateRoomMotion, getRoomPose } from './room-motion.js?v=18';
 import { drawForeground } from './room-layout.js?v=8';
 import { createDescentRenderer } from './descent-renderer-v15.js?v=15';
@@ -27,8 +28,9 @@ const walkKeys = new Set();
 let walkMode = false;
 const studio = document.body.dataset.studio === 'true';
 const options = new URLSearchParams(window.location.search);
-const currentVersion = !studio && (!options.has('v') || options.get('v')==='20');
-const expanded = currentVersion || (!studio && (options.get('v')==='19' || options.get('start')==='tunnel'));
+const currentVersion = !studio && (!options.has('v') || options.get('v')==='21');
+const hasForest = currentVersion || (!studio && options.get('v')==='20');
+const expanded = hasForest || (!studio && (options.get('v')==='19' || options.get('start')==='tunnel'));
 const installed = !studio && (window.navigator?.standalone === true ||
   window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
 if(installed)document.body.classList.add('game-app');
@@ -109,6 +111,11 @@ function render() {
   for (const footprint of actor.getFootprints(paintPose)) drawFootShadow(footprint);
   actor.draw(ctx, paintPose);
   if (!studio && !tunnel) drawForeground(ctx, background, world);
+  if(journey?.manualDoors) {
+    const door=nearbyDoor(journey,pose);
+    canvas.dataset.doorAvailable=String(!!door);
+    if(door)paintDoorPrompt(ctx,door,journey.scale,animate?journey.marker:1);
+  }
   ctx.restore();
   if(journey) {
     paintShade(ctx,journey);
@@ -126,7 +133,7 @@ function render() {
   canvas.dataset.motion = pose.passage ? 'crossing' : pose.jumpPhase ? 'jumping' : pose.turn ? 'turning' : pose.settled ? 'idle' : pose.locomotion === 'run' ? 'running' : 'walking';
   canvas.dataset.turnProgress = pose.turn ? pose.turn.progress.toFixed(3) : '';
   canvas.dataset.facing = pose.facing === 1 ? 'right' : 'left';
-  canvas.dataset.revision = currentVersion?'20':expanded?'19':'18';
+  canvas.dataset.revision = currentVersion?'21':hasForest?'20':expanded?'19':'18';
   canvas.dataset.stairRunning = String(!!pose.stairRunning);
   canvas.dataset.descentProgress = Number.isFinite(pose.descentProgress)?pose.descentProgress.toFixed(4):'';
   canvas.dataset.stairMode = pose.surface==='stairs'?pose.mode:'';
@@ -181,7 +188,13 @@ walkButton?.addEventListener('click', () => {
 function jump(direction) {
   if(journey)requestJump(journey,direction,!walkMode && walkKeys.size===0);
 }
-attachScreenInput({ element: document.querySelector('#experience'), onDirection: direction => setInput('screen-hold', direction),
+function interact(x,y) {
+  const door=journey && nearbyDoor(journey);
+  if(!door || !hitsDoor(door,journey,view,canvas,x,y))return false;
+  return selectDoor(journey,door);
+}
+attachScreenInput({ twoHands:currentVersion, onInteract:currentVersion ? interact : null,
+  element: document.querySelector('#experience'), onDirection: direction => setInput('screen-hold', direction),
   onJump:expanded ? jump : null });
 
 let lastAmbient=0;
@@ -190,13 +203,13 @@ function tick(time) {
   lastTime = time;
   const wasSettled = pose?.settled;
   const previousFacing = pose?.facing;
-  const previousDoor=journey?.door, previousCamera=journey?.camera;
+  const previousDoor=journey?.door, previousCamera=journey?.camera, previousMarker=journey?.marker;
   if(journey)advanceExploration(journey,inputDirection(),dt,{running:!walkMode && walkKeys.size===0});
   else if (studio) updateGroundLocomotion(motion, inputDirection(), dt, { running: !walkMode && walkKeys.size === 0 });
   else updateRoomMotion(motion, inputDirection(), dt, { running: !walkMode && walkKeys.size === 0 });
   pose = currentPose();
   if (!pose.settled || !wasSettled || pose.facing !== previousFacing || previousDoor!==journey?.door
-      || previousCamera!==journey?.camera || (animate && journey?.scene==='tunnel' && time-lastAmbient>=1000/24)) {
+      || previousMarker!==journey?.marker || previousCamera!==journey?.camera || (animate && journey?.scene==='tunnel' && time-lastAmbient>=1000/24)) {
     render();
     lastAmbient=time;
   }
@@ -234,6 +247,11 @@ for (const [button, direction] of [[leftButton, -1], [rightButton, 1]]) {
 
 const keyDirections = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
 window.addEventListener('keydown', event => {
+  if(currentVersion && journey && ['Enter','KeyE'].includes(event.code) &&
+      !event.altKey && !event.metaKey && !event.ctrlKey && !event.target.closest?.('button')) {
+    if(!event.repeat && selectDoor(journey,nearbyDoor(journey)))event.preventDefault();
+    return;
+  }
   if(expanded && ['Space','ArrowUp','KeyW'].includes(event.code) && !event.altKey && !event.metaKey && !event.ctrlKey) {
     if(event.code==='Space' && event.target.closest?.('button') && event.target.matches(':focus-visible'))return;
     event.preventDefault();
@@ -286,9 +304,12 @@ window.visualViewport?.addEventListener('resize', resize);
 try {
   const doubleAscent = !studio && (options.get('passo') === '2' || (expanded && options.get('passo')!=='1'));
   if(expanded) {
-    canvas.setAttribute('aria-label',canvas.getAttribute('aria-label')+' Per saltare scorri verso l’alto oppure premi Spazio.');
-    document.querySelector('.keyboard-hint').textContent=' · ← / → · Maiusc per camminare · Spazio per saltare';
-    if(window.matchMedia('(pointer: coarse)').matches)document.querySelector('#hint').append(' · Scorri in alto per saltare');
+    const touchHint=currentVersion?' · Secondo dito per saltare · Tocca la porta per entrare':' · Scorri in alto per saltare';
+    const keyboardHint=' · ← / → · Maiusc per camminare · Spazio per saltare'+(currentVersion?' · Invio per entrare':'');
+    canvas.setAttribute('aria-label',canvas.getAttribute('aria-label')+' Per saltare scorri verso l’alto oppure premi Spazio.'+
+      (currentVersion?' Puoi saltare anche toccando con un secondo dito. Vicino a una porta toccala o premi Invio per entrare.':''));
+    document.querySelector('.keyboard-hint').textContent=keyboardHint;
+    if(window.matchMedia('(pointer: coarse)').matches)document.querySelector('#hint').append(touchHint);
   }
   if(currentVersion)await prepareOffline();
   const [images,ascentFrames,transitionFrames,downFrames,stairRunFrames,extra,forest] = await Promise.all([
@@ -306,7 +327,7 @@ try {
       return response.json();
     }),
     expanded ? Promise.all(['tunnel-v19','threshold-v19','jump-v19'].map(name=>loadImage('assets/'+name+'.png'))) : null,
-    currentVersion ? Promise.all(['valley','canopy','fronds'].map(name=>loadImage('assets/'+name+'-v20.webp'))) : null,
+    hasForest ? Promise.all(['valley','canopy','fronds'].map(name=>loadImage('assets/'+name+'-v20.webp'))) : null,
   ]);
   const [room,walkImage,turnImage,bridgeImage,extraImage,armBridgeImage,armExtraImage,armStartImage,
     devicePatchAtlas,runImage,runPatch,transitionImage,transitionDevicePatchAtlas,
@@ -322,10 +343,10 @@ try {
   const roomOptions={ world, x:world.width*(onLanding ? .715 : .354), facing:onLanding?-1:1,
     height:world.characterHeight, speed:160, runStride, runSpeed, supportLockedAscent:true, supportLockedDescent:true, runStairs:true, doubleAscent };
   if(expanded) {
-    paintings={lab:room,tunnel:extra[0],forest};
+    paintings={lab:room,tunnel:extra[0],forest,flow:currentVersion};
     passageRenderer=createPassageRenderer(extra[1]);
     jumpRenderer=createJumpRenderer({atlas:extra[2],devicePatchAtlas:runPatch});
-    journey=createExploration(roomOptions,{start:options.get('start')});
+    journey=createExploration(roomOptions,{start:options.get('start'),manualDoors:currentVersion});
   }
   motion = studio
     ? createGroundLocomotion({ x: world.width * .5, min: world.width * .174, max: world.width * .826, height: world.characterHeight, floor: world.floor, speed: 250, runStride, runSpeed })

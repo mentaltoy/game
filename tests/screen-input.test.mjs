@@ -16,7 +16,7 @@ class Surface {
     return event;
   }
 }
-function fixture({ captureFails = false, onJump } = {}) {
+function fixture({ captureFails = false, ...options } = {}) {
   const win = new Surface(), doc = new Surface(), element = new Surface(), values = [], captures = new Set();
   const styles = new Map([['touch-action', 'pan-y']]), priority = new Map([['touch-action', 'important']]);
   doc.defaultView = win; element.ownerDocument = doc;
@@ -30,7 +30,7 @@ function fixture({ captureFails = false, onJump } = {}) {
   element.setPointerCapture = id => { if (captureFails) throw new Error('Capture unavailable'); captures.add(id); };
   element.hasPointerCapture = id => captures.has(id);
   element.releasePointerCapture = id => { captures.delete(id); element.emit('lostpointercapture', { pointerId: id }); };
-  const cleanup = attachScreenInput({ element, onJump, onDirection: direction => values.push(direction) });
+  const cleanup = attachScreenInput({ element, ...options, onDirection: direction => values.push(direction) });
   return { win, doc, element, values, captures, cleanup };
 }
 
@@ -64,6 +64,72 @@ test('the newest held finger wins and releasing it resumes the older one', () =>
   f.win.emit('pointercancel', { pointerId: 1 });
   assert.deepEqual(f.values, [-1, 1, -1, 0]);
   f.cleanup();
+});
+
+test('second thumb jumps immediately in the held direction without taking over or swiping', () => {
+  const jumps = [];
+  const f = fixture({ twoHands: true, onJump: d => jumps.push(d) });
+  f.element.emit('pointerdown', { clientX: 440, clientY: 210 });
+  const tap = { pointerId: 2, clientX: 120, clientY: 250, isPrimary: false };
+  assert.equal(f.element.emit('pointerdown', tap).prevented, true);
+  assert.deepEqual(jumps, [1]);
+  assert.deepEqual(f.values, [1]);
+  f.win.emit('pointermove', { ...tap, clientY: 150 });
+  f.win.emit('pointerup', { ...tap, clientY: 90 });
+  assert.deepEqual(jumps, [1]);
+  assert.deepEqual([...f.captures], [1]);
+  f.win.emit('pointermove', { clientX: 120, clientY: 210 });
+  f.element.emit('pointerdown', { ...tap, clientX: 450 });
+  f.win.emit('pointercancel', tap);
+  assert.deepEqual(jumps, [1, -1]);
+  f.win.emit('pointermove', { clientX: 120, clientY: 150 });
+  f.win.emit('pointerup', { clientX: 120, clientY: 150 });
+  assert.deepEqual(jumps, [1, -1, -1]);
+  assert.deepEqual(f.values, [1, -1, 0]);
+  f.cleanup();
+});
+
+test('a held jump finger stays inert after steering ends, capture fails or the app resets', () => {
+  for (const type of ['pointerup', 'pointercancel', 'blur']) {
+    const jumps = [];
+    const f = fixture({ twoHands: true, captureFails: true, onJump: d => jumps.push(d) });
+    f.element.emit('pointerdown', { clientY: 240 });
+    f.element.emit('pointerdown', { pointerId: 2, clientX: 440, clientY: 240 });
+    f.win.emit(type, { clientY: 240 });
+    f.win.emit('pointermove', { pointerId: 2, clientX: 440, clientY: 110 });
+    assert.deepEqual(f.values, [-1, 0]);
+    f.element.emit('pointerdown', { pointerId: 3, clientX: 440, isPrimary: false });
+    f.win.emit('pointerup', { pointerId: 2, clientX: 120, clientY: 110 });
+    f.win.emit('pointerup', { pointerId: 3 });
+    assert.deepEqual(f.values, [-1, 0, 1, 0]);
+    assert.deepEqual(jumps, [-1]);
+    f.cleanup();
+  }
+});
+
+test('scene interaction takes priority over steering and jumping but leaves controls alone', () => {
+  const taps = [], jumps = [];
+  const f = fixture({ twoHands: true, onJump: d => jumps.push(d), onInteract(x, y) {
+    taps.push([x, y]);
+    return x === 120 && y === 240;
+  } });
+  const door = { clientX: 120, clientY: 240 };
+  f.element.emit('pointerdown', { ...door, pointerType: 'mouse' });
+  f.win.emit('pointerup', { ...door, pointerType: 'mouse', clientY: 100 });
+  assert.deepEqual(f.values, []);
+  f.element.emit('pointerdown', { clientX: 440, clientY: 220 });
+  f.element.emit('pointerdown', { ...door, pointerId: 2 });
+  f.win.emit('pointerup', { ...door, pointerId: 2, clientY: 100 });
+  const control = { ...door, pointerId: 3, composedPath: () => [{ matches: () => true }, f.element] };
+  assert.equal(f.element.emit('pointerdown', control).prevented, false);
+  f.element.emit('pointerdown', { ...door, pointerId: 4, button: 2, pointerType: 'mouse' });
+  assert.deepEqual(taps, [[120, 240], [440, 220], [120, 240]]);
+  assert.deepEqual(jumps, []);
+  assert.deepEqual(f.values, [1]);
+  f.element.emit('pointerdown', { pointerId: 5, clientX: 120, clientY: 80 });
+  assert.deepEqual(jumps, [1]);
+  f.cleanup();
+  assert.deepEqual(f.values, [1, 0]);
 });
 
 test('nested interactive controls keep their default gesture', () => {

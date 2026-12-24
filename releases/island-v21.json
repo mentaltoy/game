@@ -1,0 +1,731 @@
+{
+  "revision": "21",
+  "date": "2026-12-24",
+  "sourceBase": "f3aad2391d6243d8adbaf2965f2522db78b22104",
+  "status": "island-door-selection-two-hand-jumps-and-waterfall",
+  "deployment": {
+    "id": "dpl_2j4qwhNcB2Jv8kQPgFk2YxQLBWHG",
+    "state": "READY",
+    "url": "https://isola-prototipo-mzmv7fq27-mentaltoys-projects.vercel.app",
+    "publicGameUrl": "https://isola-prototipo.vercel.app/",
+    "tunnelUrl": "https://isola-prototipo.vercel.app/?start=tunnel",
+    "videoUrl": "https://isola-prototipo.vercel.app/island-v21.mp4",
+    "aliases": [
+      "isola-prototipo.vercel.app",
+      "isola-prototipo-mentaltoys-projects.vercel.app"
+    ],
+    "method": "direct-file-upload",
+    "ready": 1798098868350
+  },
+  "files": [
+    {
+      "file": "dist/ascent-renderer-v14.js",
+      "sha": "6d26a86ac443e377b7a1426c6cfa17b4316595e5",
+      "size": 12962
+    },
+    {
+      "file": "dist/assets/canopy-v20.webp",
+      "sha": "aa9c596c51c52691dda38e6ddca746371186d1fc",
+      "size": 347390
+    },
+    {
+      "file": "dist/assets/device-hidden-v6.png",
+      "sha": "20d15ca2afd0cf010da06f73f3d025df9ba9fdba",
+      "size": 2132846
+    },
+    {
+      "file": "dist/assets/fronds-v20.webp",
+      "sha": "1cf0ecb4a20a62b4f55079d067039f7671e0755a",
+      "size": 387060
+    },
+    {
+      "file": "dist/assets/idle.png",
+      "sha": "0d5a583b8e90ab206a56140b9053a2cdd7750d14",
+      "size": 1287748
+    },
+    {
+      "file": "dist/assets/interior.png",
+      "sha": "348ef9c04ae1946ae01ac50c52c3f0264799af6a",
+      "size": 1959904
+    },
+    {
+      "file": "dist/assets/jump-v19.png",
+      "sha": "a666ff7e98d6257f1857ac9b4316f4d0e90a2ecf",
+      "size": 1282787
+    },
+    {
+      "file": "dist/assets/run-device-hidden-v10.png",
+      "sha": "35ead6b1148b4bb47fd929e180f4a29bd1d33dff",
+      "size": 300275
+    },
+    {
+      "file": "dist/assets/run-device-hidden-v9.png",
+      "sha": "d773fcb34b447b93eef8132749981c656d309394",
+      "size": 319846
+    },
+    {
+      "file": "dist/assets/run-painted-v10.png",
+      "sha": "548f92bbd70c47818b4ffdfbeea5a847170e83da",
+      "size": 1876537
+    },
+    {
+      "file": "dist/assets/run-painted-v9.png",
+      "sha": "08572f307cc3be508710415daf451d0cc040564b",
+      "size": 1873732
+    },
+    {
+      "file": "dist/assets/run-transitions-device-hidden-v9.png",
+      "sha": "01f90bf60767a99a4742c766478256973badeefa",
+      "size": 72320
+    },
+    {
+      "file": "dist/assets/run-transitions-v9.png",
+      "sha": "08ddef4d656f28b89e3f36fb1edbace2d713b361",
+      "size": 262278
+    },
+    {
+      "file": "dist/assets/stair-bridges-v8.png",
+      "sha": "fb6e6161747df7533eba0b2c40854181ccaa3052",
+      "size": 521101
+    },
+    {
+      "file": "dist/assets/stair-down-v15.json",
+      "sha": "9792ef5b19a50045f808bab42f5878cadf671484",
+      "size": 9847
+    },
+    {
+      "file": "dist/assets/stair-down-v15.png",
+      "sha": "21ea0e5c44b1c079d3a56072a52279b8eaf7facf",
+      "size": 1891872
+    },
+    {
+      "file": "dist/assets/stair-down-v8.png",
+      "sha": "b3db9f97475e8927a83b89a1f19310d19e5ef948",
+      "size": 1206996
+    },
+    {
+      "file": "dist/assets/stair-flight-v18.png",
+      "sha": "026400fcb3a91d54f2aaf9fc4f6cfcb13da7ef19",
+      "size": 596949
+    },
+    {
+      "file": "dist/assets/stair-links-v15.png",
+      "sha": "b12d23b532c30ac7b202fc0a69966920cd188203",
+      "size": 1857300
+    },
+    {
+      "file": "dist/assets/stair-refined-v9.png",
+      "sha": "a00042e88401e0a74c938604a1c2a0ab984e26b4",
+      "size": 2336998
+    },
+    {
+      "file": "dist/assets/stair-run-down-v16.png",
+      "sha": "36fef4492650cf2dbdb253a37bb0c2457f63eeb9",
+      "size": 2020427
+    },
+    {
+      "file": "dist/assets/stair-run-stop-v17.png",
+      "sha": "59aa869933290c22e80f62488d9f455a888dee24",
+      "size": 2090553
+    },
+    {
+      "file": "dist/assets/stair-run-up-v16.png",
+      "sha": "0ba89a20a36f0274c29ec39ea630cfd4f288c529",
+      "size": 2203087
+    },
+    {
+      "file": "dist/assets/stair-run-up-v17.png",
+      "sha": "5aa10041013c2a77c89e0a359960347094baacff",
+      "size": 2298074
+    },
+    {
+      "file": "dist/assets/stair-run-v16.json",
+      "sha": "1f23376b69ef148ee9130ed69f5d6511bad56c62",
+      "size": 3885
+    },
+    {
+      "file": "dist/assets/stair-run-v17.json",
+      "sha": "6874559d5a52be687ccf3d43a81637343699a930",
+      "size": 6648
+    },
+    {
+      "file": "dist/assets/stair-transitions-v14.json",
+      "sha": "6f8130ce22d0e4caf57696739083c964f655308f",
+      "size": 10495
+    },
+    {
+      "file": "dist/assets/stair-transitions-v14.png",
+      "sha": "52bd010f54c72777350b585206a78351c313c124",
+      "size": 975415
+    },
+    {
+      "file": "dist/assets/stair-up-v14.json",
+      "sha": "8a6d83dbda685c39f831d672f53876d51c808afd",
+      "size": 23648
+    },
+    {
+      "file": "dist/assets/stair-up-v14.png",
+      "sha": "b3250b2a4956ccdaaa5444977af0b0b3846b86e3",
+      "size": 2546501
+    },
+    {
+      "file": "dist/assets/stair-up-v8.png",
+      "sha": "f7556746d57aeecab84b32a324cd0d972b313398",
+      "size": 1202645
+    },
+    {
+      "file": "dist/assets/threshold-v19.png",
+      "sha": "042fddbe20dbb5404ac7350f14b607f8cac82deb",
+      "size": 1167460
+    },
+    {
+      "file": "dist/assets/tunnel-v19.png",
+      "sha": "3dc701696d5f53a243b6560ae85dbb8e94573c03",
+      "size": 2436443
+    },
+    {
+      "file": "dist/assets/turn-painted-v4.png",
+      "sha": "d9e66a7e5c1883c068088cccd40db2b83ad38194",
+      "size": 926993
+    },
+    {
+      "file": "dist/assets/turn-v3.png",
+      "sha": "6321e9da1199c0c6b4b24fb123c49d92a4c3b362",
+      "size": 1369610
+    },
+    {
+      "file": "dist/assets/valley-v20.webp",
+      "sha": "b7a7a5d450caf886317db9ca2377c36d3f894b34",
+      "size": 314814
+    },
+    {
+      "file": "dist/assets/walk-approved-v4.png",
+      "sha": "02eff2b198edd1c25e23d6748dcfdaf92230d460",
+      "size": 1116826
+    },
+    {
+      "file": "dist/assets/walk-bridges-v4.png",
+      "sha": "b9dbf8e8cd55e2d1a95a417aedc376f55d9ff5f8",
+      "size": 1116595
+    },
+    {
+      "file": "dist/assets/walk-bridges-v5-arms.png",
+      "sha": "6467c6c6cf88a9b5d0f32013b742778a670842e3",
+      "size": 1033414
+    },
+    {
+      "file": "dist/assets/walk-completion-v4.png",
+      "sha": "c59dde9053cf9b817d175f017a38794ccd9e9740",
+      "size": 968789
+    },
+    {
+      "file": "dist/assets/walk-completion-v5-arms.png",
+      "sha": "39bcaf107b59d8ff5a49394c513c8bcb7b01f04e",
+      "size": 946815
+    },
+    {
+      "file": "dist/assets/walk-cycle.png",
+      "sha": "9fccea093ce6e622c066cd54dda2cfbe7ab4f2e9",
+      "size": 1889687
+    },
+    {
+      "file": "dist/assets/walk-start-v5-arms.png",
+      "sha": "52ca269811603e5af4db57905dae3d0663cd3e92",
+      "size": 900001
+    },
+    {
+      "file": "dist/costume-grade.js",
+      "sha": "98f021fcfcd8f353c59e4afe6f5f56cabe11889d",
+      "size": 11403
+    },
+    {
+      "file": "dist/descent-renderer-v15.js",
+      "sha": "c8805345553502c0dd867565288a7c6336cd293e",
+      "size": 5690
+    },
+    {
+      "file": "dist/device-occlusion.js",
+      "sha": "08461f7cd157293ec037e078d1f22f9f9805d7c7",
+      "size": 6177
+    },
+    {
+      "file": "dist/door-prompt-v21.js",
+      "sha": "9013c05064c5c89514ce5d711892dbfc04b1d69b",
+      "size": 1581
+    },
+    {
+      "file": "dist/exploration-v19.js",
+      "sha": "2546cc1c1fc180ddd1ec22d731eb04d77648036a",
+      "size": 8636
+    },
+    {
+      "file": "dist/face-grade.js",
+      "sha": "b7b21a1e9fee549f7db4da511d39a6032fefac55",
+      "size": 3216
+    },
+    {
+      "file": "dist/gait.js",
+      "sha": "7f997ac724ba8ac58668f6984f18a149d1dad963",
+      "size": 14317
+    },
+    {
+      "file": "dist/galleria-v19.mp4",
+      "sha": "8e29f576c0a640fdc5e0cb5819dcc10f9f8f71f2",
+      "size": 2511951
+    },
+    {
+      "file": "dist/game.js",
+      "sha": "7a49fec8242a9c220611977e682b3bcf5425555b",
+      "size": 20261
+    },
+    {
+      "file": "dist/hair-grade.js",
+      "sha": "1b3d6a4e64e7f9180ee361ce5f764daf5d1df204",
+      "size": 5196
+    },
+    {
+      "file": "dist/head-calibration.js",
+      "sha": "3434d2d60e327197936f4a46af0a52f09b4bdaa0",
+      "size": 4114
+    },
+    {
+      "file": "dist/icons/apple-touch-icon.png",
+      "sha": "99a97e5a4c312755cd69b5f268aba5798ccb7f1e",
+      "size": 86645
+    },
+    {
+      "file": "dist/icons/island-192.png",
+      "sha": "696e18006078bc9e19d0f3adca849cac4cfacb2c",
+      "size": 97739
+    },
+    {
+      "file": "dist/icons/island-32.png",
+      "sha": "d1c8e0aaca0b28f7109fd68b686602b083878e0d",
+      "size": 3099
+    },
+    {
+      "file": "dist/icons/island-512.png",
+      "sha": "b2ec2eec2fff5c0b0f591eab88105be05dad5685",
+      "size": 646007
+    },
+    {
+      "file": "dist/index.html",
+      "sha": "b3ca49173154433986727feeb83e96128479eebf",
+      "size": 3399
+    },
+    {
+      "file": "dist/island-v20.mp4",
+      "sha": "902246f42b6624528184c8b6e3dbd8ee62710674",
+      "size": 2456400
+    },
+    {
+      "file": "dist/island-v21.mp4",
+      "sha": "a67abd800c86d05f1d8e0527faf0157cbbf8727d",
+      "size": 4012815
+    },
+    {
+      "file": "dist/jump-motion-v19.js",
+      "sha": "79d5302f7967f2808830f15e8a699b743b48b64f",
+      "size": 5185
+    },
+    {
+      "file": "dist/jump-renderer-v19.js",
+      "sha": "69f3e737d044e106141fbbae1f628f7528cc1115",
+      "size": 8117
+    },
+    {
+      "file": "dist/manifest.webmanifest",
+      "sha": "f5884312697dc53fcc969e844db0fec0de6a4120",
+      "size": 629
+    },
+    {
+      "file": "dist/motion.js",
+      "sha": "75255c21bcc73b2251a2965cc8a45c50c2617c51",
+      "size": 1149
+    },
+    {
+      "file": "dist/offline-v20.js",
+      "sha": "e21e06406ccbbcd837a0271151610c33fd338861",
+      "size": 1156
+    },
+    {
+      "file": "dist/painted-rig.js",
+      "sha": "5acff5f24380cd34b8848fb0ef7d09916dd20ea5",
+      "size": 17325
+    },
+    {
+      "file": "dist/parallax-v20.js",
+      "sha": "09abc6828fd9106793be9a0eeeaf81e08778963b",
+      "size": 3789
+    },
+    {
+      "file": "dist/passage-renderer-v19.js",
+      "sha": "c74be57fa1fdea87565d5c1bec3a7349ebd644da",
+      "size": 5681
+    },
+    {
+      "file": "dist/room-layout.js",
+      "sha": "56dfb34c3c2f076dcb1734bd8467ef201da53def",
+      "size": 10999
+    },
+    {
+      "file": "dist/room-motion.js",
+      "sha": "cdac153e7e186a5e9c660cd4064ea0c39d131a0d",
+      "size": 7731
+    },
+    {
+      "file": "dist/run-grade-v10.js",
+      "sha": "28efdb148565de8410b57b43fb7ad57e78c1711a",
+      "size": 8380
+    },
+    {
+      "file": "dist/run-grade.js",
+      "sha": "41357c16283ab72374bb141d7cc7776c2e91f341",
+      "size": 8331
+    },
+    {
+      "file": "dist/run-head-calibration-v10.js",
+      "sha": "7857da8d3bc6f646d1b8a340bb6b591c75017a01",
+      "size": 3956
+    },
+    {
+      "file": "dist/run-motion.js",
+      "sha": "94a1a1c2d1109fc17d2d3cae683d0b620fe610ff",
+      "size": 8051
+    },
+    {
+      "file": "dist/run-renderer-v10.js",
+      "sha": "da0949d6c289a573baf276d58af8d465beb7bcfc",
+      "size": 8136
+    },
+    {
+      "file": "dist/run-renderer.js",
+      "sha": "c7298bd201f875b60ee2b4e851acaa9e649df4ba",
+      "size": 7809
+    },
+    {
+      "file": "dist/screen-input.js",
+      "sha": "9a957011bf654aa95e31f11b03fdc953666e022e",
+      "size": 6769
+    },
+    {
+      "file": "dist/shirt-grade.js",
+      "sha": "1f23e270edbc710708a4d2aea32c21fb1d554952",
+      "size": 1847
+    },
+    {
+      "file": "dist/sprite-motion.js",
+      "sha": "4835b137854fd1527e0cf5dc62dacc20cd3b22ef",
+      "size": 4983
+    },
+    {
+      "file": "dist/sprite-renderer.js",
+      "sha": "85dce1fbb99093570c4ddd152ed08ed24b7589ed",
+      "size": 9751
+    },
+    {
+      "file": "dist/stair-grade.js",
+      "sha": "4cbb81ba0ff3146ada9ccdb0ab605d133173be48",
+      "size": 18008
+    },
+    {
+      "file": "dist/stair-motion.js",
+      "sha": "ea96a5560e2a7eb6e28c01220f5d7d622d119f1d",
+      "size": 14511
+    },
+    {
+      "file": "dist/stair-renderer.js",
+      "sha": "0bf37df7e856e495f7f9b7ed7a7e026c940899ca",
+      "size": 9462
+    },
+    {
+      "file": "dist/stair-run-renderer-v16.js",
+      "sha": "cbcfc5ef940c05da154f9b459ad812eec082c1a2",
+      "size": 9196
+    },
+    {
+      "file": "dist/stair-study/ascent-cycle.mjs",
+      "sha": "6bbc860f69c116e0a7f84568df6cafa016276884",
+      "size": 6593
+    },
+    {
+      "file": "dist/stair-study/atlas.png",
+      "sha": "b3250b2a4956ccdaaa5444977af0b0b3846b86e3",
+      "size": 2546501
+    },
+    {
+      "file": "dist/stair-study/display-grade.mjs",
+      "sha": "5f4e02212057e8fb7b50ea33d2f5778ee9953321",
+      "size": 2033
+    },
+    {
+      "file": "dist/stair-study/frames.json",
+      "sha": "8a6d83dbda685c39f831d672f53876d51c808afd",
+      "size": 23648
+    },
+    {
+      "file": "dist/stair-study/index.html",
+      "sha": "b53170853e4915d053f55ae8a2b8efb743b1656f",
+      "size": 933
+    },
+    {
+      "file": "dist/stair-study/stair-standard.mjs",
+      "sha": "672cfb590cd51cdf9ad56fec68623601fd13a818",
+      "size": 868
+    },
+    {
+      "file": "dist/stair-study/study.css",
+      "sha": "11f9f6c0c50e85f64b5153f7dd00ac4cb604e448",
+      "size": 1620
+    },
+    {
+      "file": "dist/stair-study/study.mjs",
+      "sha": "7a073afb85cb3f7802fbe9ae5230109844067a90",
+      "size": 2965
+    },
+    {
+      "file": "dist/stair-study/support-locked-v13.mjs",
+      "sha": "381812f5a4ca2cb002fbd1b0f6eda5c0321a6332",
+      "size": 2273
+    },
+    {
+      "file": "dist/stair-study/two-steps.mp4",
+      "sha": "e53c9ac900c2f7d5f6734cfde02d9e4cfad6cd6d",
+      "size": 238776
+    },
+    {
+      "file": "dist/studio.html",
+      "sha": "0bc38d653f9e0c347b87eb97e5cd7e8c81a3db32",
+      "size": 2955
+    },
+    {
+      "file": "dist/style.css",
+      "sha": "56b3af0d523d125eba43c6a3297d8a73ad40f3ef",
+      "size": 9490
+    },
+    {
+      "file": "dist/sw.js",
+      "sha": "b44a803635c485dd5e73f0a6b630451d2ad43cfc",
+      "size": 5958
+    },
+    {
+      "file": "dist/waterfall-v21.js",
+      "sha": "bf706b2c852e66d7f6f7537dd39b1bf6a5e45b07",
+      "size": 2870
+    },
+    {
+      "file": "package.json",
+      "sha": "b0d03a8d58c7bc4af3af6861be5b0056eebd21f1",
+      "size": 137
+    },
+    {
+      "file": "tests/ascent-controller-v14.test.mjs",
+      "sha": "091f4795619ae28f0c60e979059dba6a75caa684",
+      "size": 7642
+    },
+    {
+      "file": "tests/ascent-integration-v14.test.mjs",
+      "sha": "d2b0e582c935df9266085013a2582ef4aadb53a9",
+      "size": 6189
+    },
+    {
+      "file": "tests/ascent-renderer-v14.test.mjs",
+      "sha": "93f54f808541e92f7ddcc97a4b3466f5fa3632b8",
+      "size": 7111
+    },
+    {
+      "file": "tests/descent-controller-v15.test.mjs",
+      "sha": "0f01842c9c75af97137849b18c0a190fe3f7626d",
+      "size": 7459
+    },
+    {
+      "file": "tests/descent-renderer-v15.test.mjs",
+      "sha": "c63e998b3e51a27b78f9cf4540b232317cf2ab79",
+      "size": 5442
+    },
+    {
+      "file": "tests/doors-v21.test.mjs",
+      "sha": "85756526589b56cbd94d4d6e81e2d414b17377c0",
+      "size": 4267
+    },
+    {
+      "file": "tests/exploration-v19.test.mjs",
+      "sha": "553b55bcffa9d533b1c8114c840ba5e4bb6a3df1",
+      "size": 3504
+    },
+    {
+      "file": "tests/gait.test.mjs",
+      "sha": "ad09f5010ac4f92eb91b067cf44bd7a654fcaab9",
+      "size": 12163
+    },
+    {
+      "file": "tests/island-v20.test.mjs",
+      "sha": "5246b1b5680a1724b080490d8cd74cb2c2fe3e2d",
+      "size": 3217
+    },
+    {
+      "file": "tests/jump-motion-v19.test.mjs",
+      "sha": "ca18fd0f83c3ad6337712ebcfba9ea16a0c022ad",
+      "size": 6251
+    },
+    {
+      "file": "tests/jump-renderer-v19.test.mjs",
+      "sha": "4845d952890e3de05e53df9f6143b264586d8eb6",
+      "size": 2787
+    },
+    {
+      "file": "tests/offline-v20.test.mjs",
+      "sha": "cc5fcfe24320fc590b7bc9a4758a69f591e06bc9",
+      "size": 5640
+    },
+    {
+      "file": "tests/room-motion.test.mjs",
+      "sha": "4e6675797000959e368e0fec3ad0f87c76a88cf9",
+      "size": 7491
+    },
+    {
+      "file": "tests/run-motion.test.mjs",
+      "sha": "d82eabe9b54641b4e4683f15a8cf961eb725d885",
+      "size": 9841
+    },
+    {
+      "file": "tests/run-profile-v10.test.mjs",
+      "sha": "9e06e1bc5c55d612e3324420ff6e48eccf1cebd4",
+      "size": 1998
+    },
+    {
+      "file": "tests/run-renderer-v10.test.mjs",
+      "sha": "6dc780aa98a9404b96cc9d95142b9a34cf6f449c",
+      "size": 2330
+    },
+    {
+      "file": "tests/run-renderer.test.mjs",
+      "sha": "af313c373b49f0f1edc84e60614cdbb8ed617148",
+      "size": 2522
+    },
+    {
+      "file": "tests/screen-input.test.mjs",
+      "sha": "5beb3068f5afc0e6e3aaa62c079b541f64e275ab",
+      "size": 10736
+    },
+    {
+      "file": "tests/sprite-motion.test.mjs",
+      "sha": "5ae25b0c7219519dc98018825defddc4ef69247c",
+      "size": 6579
+    },
+    {
+      "file": "tests/stair-motion.test.mjs",
+      "sha": "1e82198597d63f553d882629cc3bb4744769a6b1",
+      "size": 5404
+    },
+    {
+      "file": "tests/stair-renderer.test.mjs",
+      "sha": "439b3d580697b6b4f82a8fd5e524dbc8f9d9478b",
+      "size": 4944
+    },
+    {
+      "file": "tests/stair-run-art-v16.test.mjs",
+      "sha": "cbb2a24ccb2f9d2e6870c2ffbb66dd5f2242052e",
+      "size": 4427
+    },
+    {
+      "file": "tests/stair-run-art-v17.test.mjs",
+      "sha": "4594fdf55477ff14d171854f27816d593376279e",
+      "size": 5211
+    },
+    {
+      "file": "tests/stair-run-v18.test.mjs",
+      "sha": "a83a95f7537291daa65820e8fccd0e6f15b8fe19",
+      "size": 6017
+    },
+    {
+      "file": "tests/stair-running-v16.test.mjs",
+      "sha": "032908a5e3a36fd130079843bc78bb1cd1434b21",
+      "size": 8562
+    },
+    {
+      "file": "tests/stair-study-support.test.mjs",
+      "sha": "c56b0946f8f8102cd0fc6ee3de21a939fe237403",
+      "size": 2409
+    },
+    {
+      "file": "tests/waterfall-v21.test.mjs",
+      "sha": "d2ce8bbf8cedf58d198a2ccb9ccbfd4bb81fa336",
+      "size": 1398
+    },
+    {
+      "file": "vercel.json",
+      "sha": "04229ae0dd902238559448f8c6d73e2d3c0b518c",
+      "size": 438
+    }
+  ],
+  "controls": {
+    "door": "tap the door or its marker when nearby, Enter or E on keyboard",
+    "jump": "second touch during movement, upward swipe, Space, Up or W",
+    "movement": "hold either half of the screen, first finger steers"
+  },
+  "parallax": {
+    "distant": 0.22,
+    "canopy": 0.54,
+    "fronds": 0.87,
+    "architecture": 1,
+    "waterfall": "valley",
+    "reducedMotion": "original-v19"
+  },
+  "checks": {
+    "localTests": 140,
+    "vercelTests": 140,
+    "failures": 0,
+    "publicHTTP": {
+      "sha1Matches": 17,
+      "files": [
+        "dist/door-prompt-v21.js",
+        "dist/island-v21.mp4",
+        "dist/waterfall-v21.js",
+        "dist/exploration-v19.js",
+        "dist/game.js",
+        "dist/index.html",
+        "dist/parallax-v20.js",
+        "dist/passage-renderer-v19.js",
+        "dist/screen-input.js",
+        "dist/studio.html",
+        "dist/sw.js"
+      ]
+    },
+    "browser": {
+      "emulatedTouch": true,
+      "viewport": [
+        852,
+        393
+      ],
+      "dpr": 3,
+      "local": {
+        "desktopChrome": 34,
+        "webkitMobile": 34,
+        "chromeMobile": 34,
+        "portraitChrome": 11,
+        "reducedMotionChrome": 34,
+        "offlineReload": true,
+        "upgradeFromV20": [
+          "Chrome",
+          "WebKit"
+        ]
+      },
+      "public": {
+        "webkitMobile": 34,
+        "parallaxSamples": 97,
+        "errors": [],
+        "missing": []
+      },
+      "engines": [
+        "WebKit 26.5",
+        "Chrome 159.0.8154.113"
+      ],
+      "physicalDeviceTested": false
+    }
+  },
+  "limits": [
+    "Home Screen launch simulated, no physical iPhone test",
+    "Offline play depends on successful first load and storage availability"
+  ]
+}

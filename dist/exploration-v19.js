@@ -5,8 +5,8 @@ import {startJump, getJumpPose, updateJump} from './jump-motion-v19.js?v=19';
 // Both doors face the camera. Coordinates below are measured on the two
 // paintings. The camera height and the actor's scale stay constant in play.
 export const DOORS = {
-  lab:    {x: 1349, y: 426, w: 127, h: 254, direction: 1},
-  tunnel: {x: 41, y: 346, w: 106, h: 238, direction: -1},
+  lab:    {x: 1349, y: 426, w: 127, h: 254, direction: 1, destination:'tunnel'},
+  tunnel: {x: 41, y: 346, w: 106, h: 238, direction: -1, destination:'lab'},
 };
 export const TUNNEL = {width:2061, height:763, floor:611};
 const CROSS = .54, EXIT = .43;
@@ -29,13 +29,19 @@ function enterScene(state, scene, arriving=false) {
   state.scale=scale;
   state.door=arriving ? 1 : 0;
   state.doorTarget=arriving;
+  state.selectedDoor=null;
+  state.leavingDoor=arriving;
+  state.marker=0;
   state.camera=0;
   state.cameraVelocity=0;
   state.buffer=null;
   if(scene==='lab') {
     state.room=createRoomMotion(arriving ? {...roomOptions,x:centre,facing:-1} : roomOptions);
-    state.room.bounds.max=centre;
-    if(state.room.surface==='upper') state.room.ground.ground.max=centre;
+    // A front-facing door can be passed without using it.
+    if(!state.manualDoors) {
+      state.room.bounds.max=centre;
+      if(state.room.surface==='upper') state.room.ground.ground.max=centre;
+    }
     state.corridor=null;
   } else {
     state.room=null;
@@ -45,8 +51,8 @@ function enterScene(state, scene, arriving=false) {
     });
   }
 }
-export function createExploration(roomOptions,{start='lab'}={}) {
-  const state={world:roomOptions.world,roomOptions,passage:null,jump:null,elapsed:0};
+export function createExploration(roomOptions,{start='lab',manualDoors=false}={}) {
+  const state={world:roomOptions.world,roomOptions,manualDoors,passage:null,jump:null,elapsed:0};
   enterScene(state,start==='tunnel' ? 'tunnel' : 'lab');
   return state;
 }
@@ -75,8 +81,23 @@ export function getExplorationPose(state) {
   return doorPose;
 }
 
+// Proximity offers an action. Only a fresh tap (or key press) commits it.
+export function nearbyDoor(state,pose=getExplorationPose(state)) {
+  if(!state.manualDoors || state.passage || state.selectedDoor || state.jump ||
+      state.leavingDoor || !['upper','tunnel'].includes(pose.surface))return null;
+  return Math.abs(state.centre-pose.x)<=197 ? DOORS[state.scene] : null;
+}
+
+export function selectDoor(state,door) {
+  if(!door || door!==nearbyDoor(state))return false;
+  state.selectedDoor=door;
+  state.buffer=null;
+  state.marker=0;
+  return true;
+}
+
 export function requestJump(state,direction,running) {
-  if(state.jump || state.passage || !groundOf(state))return false;
+  if(state.jump || state.passage || state.selectedDoor || !groundOf(state))return false;
   state.buffer={direction,running,remaining:.64};
   return true;
 }
@@ -94,9 +115,17 @@ function acceptJump(state,input,dt) {
 }
 function normalStep(state,input,dt,running) {
   const p=normalPose(state);
-  const toward=state.toward;
-  const distance=(state.centre-p.x)*toward;
-  const approaching=input===toward && p.facing===toward && !p.turn && distance<105;
+  // Approach a chosen door from either side. Use the existing turn and
+  // catch the last step even if the player releases or keeps holding.
+  const selected=state.selectedDoor;
+  const delta=state.centre-p.x;
+  if(selected) {
+    input=Math.abs(delta)<=2.5 ? 0 : Math.sign(delta);
+    running=p.locomotion==='run' && p.facing===input;
+  }
+  const toward=selected ? input : state.toward;
+  const distance=selected ? Math.abs(delta) : delta*toward;
+  const approaching=(!state.manualDoors || selected) && input===toward && p.facing===toward && !p.turn && distance<105;
   // Let the same deceleration used on the flat collect the feet before
   // turning into the doorway. A release before the sill never forces entry.
   const brake=p.locomotion==='run' ? state.roomOptions.runSpeed/.24 : state.roomOptions.speed/.14;
@@ -105,7 +134,7 @@ function normalStep(state,input,dt,running) {
   if(state.room) updateRoomMotion(state.room,move,dt,{running});
   else updateGroundLocomotion(state.corridor,move,dt,{running});
   const pose=normalPose(state);
-  if(approaching && pose.settled && Math.abs(state.centre-pose.x)<3 && state.door>=1) {
+  if((selected || approaching) && pose.settled && Math.abs(state.centre-pose.x)<3 && state.door>=1) {
     state.passage={entering:true,time:0};
     state.buffer=null;
   }
@@ -118,9 +147,12 @@ export function advanceExploration(state,input,dt,{running=true}={}) {
     const p=state.passage;
     p.time+=dt;
     if(p.entering && p.time>=CROSS) {
-      enterScene(state,state.scene==='lab'?'tunnel':'lab',true);
+      enterScene(state,(state.selectedDoor ?? DOORS[state.scene]).destination,true);
       state.passage={entering:false,time:p.time-CROSS};
-    } else if(!p.entering && p.time>=EXIT)state.passage=null;
+    } else if(!p.entering && p.time>=EXIT) {
+      state.passage=null;
+      if(state.manualDoors)state.doorTarget=false;
+    }
     return;
   }
   const command=state.buffer ? acceptJump(state,input,dt) : input;
@@ -141,8 +173,15 @@ export function advanceExploration(state,input,dt,{running=true}={}) {
   } else if(remaining>0) normalStep(state,command,remaining,running);
   const pose=getExplorationPose(state);
   const distance=Math.abs(state.centre-pose.x);
-  if(distance<197)state.doorTarget=true;
-  if(distance>239)state.doorTarget=false;
+  if(state.manualDoors) {
+    state.doorTarget=!!state.selectedDoor;
+    // Do not flash the return prompt while walking out of a doorway.
+    if(!input || input===state.toward || distance>197)state.leavingDoor=false;
+    state.marker=nearbyDoor(state,pose) ? Math.min(1,state.marker+dt/.14) : 0;
+  } else {
+    if(distance<197)state.doorTarget=true;
+    if(distance>239)state.doorTarget=false;
+  }
   state.door=clamp(state.door+(state.doorTarget?dt/.45:-dt/.52),0,1);
   if(state.corridor) {
     const max=TUNNEL.width*state.scale-state.world.width;

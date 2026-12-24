@@ -26,12 +26,13 @@ function isControl(event, element) {
 }
 
 /**
- * Hold either half of the supplied game surface. The last finger pressed owns
- * direction until released; an older held finger can then resume. Keyboard
- * and accessible button inputs remain independent of this pointer channel.
+ * Hold either half of the supplied game surface. By default the newest finger
+ * steers. In twoHands mode the first finger steers and another tap jumps.
+ * A scene interaction can consume a press before either gesture starts.
+ * Keyboard and accessible button inputs remain independent of this channel.
  * Returns a cleanup function that releases captures and emits neutral input.
  */
-export function attachScreenInput({ element, onDirection, onJump }) {
+export function attachScreenInput({ element, onDirection, onJump, twoHands = false, onInteract }) {
   if (!element?.addEventListener || typeof onDirection !== 'function') {
     throw new TypeError('A game surface and an onDirection callback are required.');
   }
@@ -72,7 +73,15 @@ export function attachScreenInput({ element, onDirection, onJump }) {
     if (disposed || event.button !== 0 || isControl(event, element)) return;
     if (!directionAtScreenX(event.clientX, element.getBoundingClientRect())) return;
     if (event.cancelable) event.preventDefault();
-    pointers.set(event.pointerId, { x: event.clientX, order: ++sequence, originX:event.clientX, originY:event.clientY, jumped:false });
+    // Only steering pointers are tracked. A tap can never take over direction
+    // or trigger a swipe, even if the steering finger is lifted first.
+    if (onInteract?.(event.clientX, event.clientY)) return;
+    const touch = event.pointerType === 'touch';
+    if (twoHands && touch && onJump && [...pointers.values()].some(pointer => pointer.touch)) {
+      onJump(direction);
+      return;
+    }
+    pointers.set(event.pointerId, { touch, x: event.clientX, order: ++sequence, originX:event.clientX, originY:event.clientY, jumped:false });
     try { element.setPointerCapture(event.pointerId); } catch { /* Window listeners retain release safety. */ }
     publish();
   }

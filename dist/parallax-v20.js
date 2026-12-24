@@ -1,3 +1,5 @@
+import {drawWaterfall} from './waterfall-v21.js?v=21';
+
 // Island's landscape layers use painting coordinates, before conversion
 // to world pixels. A tracking factor of 1 moves with the architecture,
 // 0 stays on the horizon. One camera sample drives every plane in a frame.
@@ -46,7 +48,7 @@ function traceWindows(ctx) {
   ctx.bezierCurveTo(1321,473,1325,346,1354,244);ctx.closePath();
 }
 
-function falls(ctx,time) {
+function legacyFalls(ctx,time) {
   ctx.save();
   ctx.lineCap='round';
   ctx.strokeStyle='#e7faef';
@@ -61,20 +63,20 @@ function falls(ctx,time) {
   ctx.restore();
 }
 
-export function forestLayers([valley,canopy,fronds],time,animate) {
+export function forestLayers([valley,canopy,fronds],time,animate,flow=false) {
   return [
     {image:valley,tracking:DEPTH.distant,x:-190,y:37,width:1770,height:656,
-      detail:animate ? ctx=>falls(ctx,time) : null},
+      detail:animate ? ctx=>(flow ? drawWaterfall : legacyFalls)(ctx,time) : null},
     {image:canopy,tracking:DEPTH.canopy,x:-75,y:160,width:1820,height:498},
     {image:fronds,tracking:DEPTH.near,x:82,y:110,width:2000,height:571},
   ];
 }
 
-export function paintForest(ctx,images,camera,time) {
+export function paintForest(ctx,images,camera,time,flow=false) {
   ctx.save();
   traceWindows(ctx);
   ctx.clip();
-  const layers=forestLayers(images,time,true);
+  const layers=forestLayers(images,time,true,flow);
   paintLayers(ctx,layers,camera);
   // Distant haze seen through tinted glass, with faint diagonal highlights.
   const glass=ctx.createLinearGradient(0,120,0,578);

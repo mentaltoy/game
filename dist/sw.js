@@ -1,14 +1,14 @@
 // One complete offline copy of the playable release. Bump this name with
 // every change to the game, and version changed resources at their URLs.
 const PREFIX = 'island-play-';
-const CACHE = PREFIX + '20';
+const CACHE = PREFIX + '21';
 const ART = 'island-art';
 const shell = ['/', '/manifest.webmanifest', '/icons/apple-touch-icon.png',
   '/icons/island-32.png', '/icons/island-192.png', '/icons/island-512.png',
-  '/offline-v20.js?v=20',
-  '/style.css?v=20', '/game.js?v=20', '/passage-renderer-v19.js?v=20', '/parallax-v20.js?v=20',
-  '/exploration-v19.js?v=19', '/jump-renderer-v19.js?v=19', '/jump-motion-v19.js?v=19',
-  '/screen-input.js?v=19', '/room-motion.js?v=18', '/stair-motion.js?v=18',
+  '/offline-v20.js?v=20', '/door-prompt-v21.js?v=21', '/waterfall-v21.js?v=21',
+  '/style.css?v=20', '/game.js?v=21', '/passage-renderer-v19.js?v=21', '/parallax-v20.js?v=21',
+  '/exploration-v19.js?v=21', '/jump-renderer-v19.js?v=19', '/jump-motion-v19.js?v=19',
+  '/screen-input.js?v=21', '/room-motion.js?v=18', '/stair-motion.js?v=18',
   '/ascent-renderer-v14.js?v=18', '/stair-run-renderer-v16.js?v=18', '/run-motion.js?v=16',
   '/descent-renderer-v15.js?v=15', '/run-renderer-v10.js?v=10', '/run-grade-v10.js',
   '/run-head-calibration-v10.js', '/sprite-motion.js?v=4', '/sprite-renderer.js?v=8',
@@ -75,7 +75,7 @@ async function drawing(request, key) {
 
 function gamePage(url) {
   if (url.pathname !== '/' && url.pathname !== '/index.html') return false;
-  const allowed = { v: ['20'], start: ['scala', 'tunnel'], passo: ['1', '2'] };
+  const allowed = { v: ['21'], start: ['scala', 'tunnel'], passo: ['1', '2'] };
   for (const [key, value] of url.searchParams) {
     if (!Object.hasOwn(allowed, key) || !allowed[key].includes(value) || url.searchParams.getAll(key).length > 1) return false;
   }

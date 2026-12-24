@@ -1,13 +1,13 @@
-import {paintForest} from './parallax-v20.js?v=20';
-import {DOORS,TUNNEL,ease,passageShade} from './exploration-v19.js?v=19';
+import {paintForest} from './parallax-v20.js?v=21';
+import {DOORS,TUNNEL,ease,passageShade} from './exploration-v19.js?v=21';
 
 // The steel panel slides behind its original painted jamb. The view on
 // the far side is a crop of the *other* room, at the same floor level.
-function drawDoor(ctx,scene,images,amount) {
+function drawDoor(ctx,scene,images,amount,flow) {
   if(amount<=0)return;
   const {x,y,w,h,direction}=DOORS[scene];
   const distance=ease(amount)*w;
-  const opening=scene==='lab' ? [1074,164,258,449] : [128,291,226,509];
+  const opening=scene==='lab' ? [flow ? 837 : 1074,164,258,449] : [128,291,226,509];
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(x-.4,y-.6,w+1,h+1,[6,6,0,0]);
@@ -96,10 +96,10 @@ export function paintScene(ctx,state,images,animate=true) {
   else {
     ctx.drawImage(images.tunnel,0,0,TUNNEL.width,TUNNEL.height);
     const offset=state.camera/state.scale;
-    if(images.forest && animate)paintForest(ctx,images.forest,offset,state.elapsed);
+    if(images.forest && animate)paintForest(ctx,images.forest,offset,state.elapsed,images.flow);
     if(animate)drawRainforest(ctx,state.elapsed,offset,!images.forest);
   }
-  drawDoor(ctx,state.scene,images,state.door);
+  drawDoor(ctx,state.scene,images,state.door,images.flow);
   ctx.restore();
 }
 

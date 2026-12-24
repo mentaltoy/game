@@ -1,6 +1,12 @@
-# island · V20, 24 dicembre 2026
+# island · V21, 24 dicembre 2026
 
 Il nome provvisorio del gioco è **island**, in minuscolo. Pubblicare la versione giocabile sempre sul [link principale](https://isola-prototipo.vercel.app/), senza parametri. Conservare il percorso di avvio dalla Home, l’icona e il comportamento a schermo intero in orizzontale. Mantenere i collegamenti storici espliciti quando possibile.
+
+## Porte e comandi di gioco
+
+La vicinanza segnala una porta con un triangolino dorato. La porta si apre soltanto se scelta. Conservare il tocco sul battente e sull’indicatore in entrambi i sensi. Ogni porta identifica la propria destinazione. Nelle scene con più uscite applicare il controllo del tocco a ciascuna porta disponibile, senza far entrare il personaggio solo perché le passa davanti.
+
+Il primo dito guida la corsa sulle due metà invisibili dello schermo. Un altro tocco salta in piano senza invertire la direzione. La scelta di una porta visibile ha la precedenza sul salto. Conservare il gesto verso l’alto con un solo dito. Controllare anche la ripresa della corsa all’atterraggio e il rilascio delle dita in ordine inverso.
 
 ## Regola visiva per tutto il gioco
 
@@ -10,7 +16,7 @@ Usare come punto di partenza [il modulo di parallasse](dist/parallax-v20.js) e l
 
 ## Aggiornamenti web
 
-A ogni rilascio aggiornare il nome della cache di versione, gli URL delle risorse cambiate e gli elenchi in [sw.js](dist/sw.js). Usare nomi nuovi per i disegni sostituiti. Verificare avvio da Home, riapertura senza rete dopo il primo caricamento online e aggiornamento dopo la chiusura. Non interrompere una partita attiva. Per le verifiche di questa versione consultare il [registro V20](releases/island-v20.json).
+A ogni rilascio aggiornare il nome della cache di versione, gli URL delle risorse cambiate e gli elenchi in [sw.js](dist/sw.js). Usare nomi nuovi per i disegni sostituiti. Verificare avvio da Home, riapertura senza rete dopo il primo caricamento online e aggiornamento dopo la chiusura. Non interrompere una partita attiva. Per le verifiche di questa versione consultare il [registro V21](releases/island-v21.json). Per confrontare l’ingresso automatico e la cascata precedente usare la [V20](https://isola-prototipo.vercel.app/?v=20) e il suo [registro](releases/island-v20.json).
 
 ## Storico · Interno 01 e galleria di vetro · V19, 23 dicembre 2026
 

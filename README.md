@@ -1,6 +1,6 @@
 # island
 
-[Gioca](https://isola-prototipo.vercel.app/) · [Parti dalla galleria](https://isola-prototipo.vercel.app/?start=tunnel) · [Guarda il parallasse](https://isola-prototipo.vercel.app/island-v20.mp4)
+[Gioca](https://isola-prototipo.vercel.app/) · [Parti dalla galleria](https://isola-prototipo.vercel.app/?start=tunnel) · [Guarda il percorso](https://isola-prototipo.vercel.app/island-v21.mp4)
 
 Avventura a scorrimento laterale per iPhone, con ambienti e personaggio dipinti. Il nome **island** è provvisorio. La versione corrente è sempre all’indirizzo principale.
 
@@ -10,7 +10,18 @@ Apri [island](https://isola-prototipo.vercel.app/) in Safari e scegli **Condivid
 
 Apri l’icona con una connessione attiva e aspetta che appaia la stanza. Il primo caricamento richiede circa 35 MB. Se il dispositivo conserva la copia locale, puoi riaprire il gioco senza rete. Usa il telefono in orizzontale per giocare a schermo intero.
 
-Tieni premuta la metà destra o sinistra dello schermo per correre. Scorri verso l’alto per saltare in piano. Con **Cammina** passi alla camminata. Per attraversare la porta continua a premere nella direzione del passaggio. Su computer usa ← e →, Maiusc per camminare e Spazio per saltare.
+## Come si gioca
+
+- Tieni premuta la metà destra o sinistra dello schermo per correre. Con **Cammina** passi al passo normale.
+- Per saltare in piano, tieni premuta la direzione e tocca lo schermo con l’altro pollice. Se mantieni la direzione, lo scienziato riprende la corsa appena atterra. Puoi anche scorrere in alto con un solo dito.
+- Quando compare il triangolino dorato, tocca la porta o il triangolino per entrare. Puoi oltrepassare la porta e tornare a sceglierla. Per rientrare dal tunnel vale lo stesso gesto.
+- Su computer usa ← e → o A e D per muoverti, Maiusc per camminare, Spazio o ↑ per saltare. Clicca la porta oppure premi Invio o E.
+
+## V21
+
+La cascata scorre anche quando ti fermi nella galleria. L’acqua segue la parete rocciosa sul piano più lontano del paesaggio. Con il movimento ridotto del dispositivo resta visibile il dipinto statico.
+
+[Registro V21](releases/island-v21.json) · [Confronta la V20](https://isola-prototipo.vercel.app/?v=20) · [Video del parallasse V20](https://isola-prototipo.vercel.app/island-v20.mp4)
 
 ## V20
 
