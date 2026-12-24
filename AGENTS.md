@@ -1,4 +1,4 @@
-# island · V21, 24 dicembre 2026
+# island · V22, 24 dicembre 2026
 
 Il nome provvisorio del gioco è **island**, in minuscolo. Pubblicare la versione giocabile sempre sul [link principale](https://isola-prototipo.vercel.app/), senza parametri. Conservare il percorso di avvio dalla Home, l’icona e il comportamento a schermo intero in orizzontale. Mantenere i collegamenti storici espliciti quando possibile.
 
@@ -8,6 +8,8 @@ La vicinanza segnala una porta con un triangolino dorato. La porta si apre solta
 
 Il primo dito guida la corsa sulle due metà invisibili dello schermo. Un altro tocco salta in piano senza invertire la direzione. La scelta di una porta visibile ha la precedenza sul salto. Conservare il gesto verso l’alto con un solo dito. Controllare anche la ripresa della corsa all’atterraggio e il rilascio delle dita in ordine inverso.
 
+In piano il gesto verso il basso attiva la scivolata con il dito che guida o con l’altro pollice. Un tocco breve con il secondo dito salta al rilascio. Non cambiare direzione e non far partire anche il salto alla fine di una scivolata. Verificare appoggi, arresto, ripresa del passo e della corsa nei due versi, anche vicino al limite dei gradini. Conservare il dispositivo sul fianco destro.
+
 ## Regola visiva per tutto il gioco
 
 Quando la camera si muove e c’è vegetazione, comporre la scena con **due o tre piani dipinti di parallasse**. Le foglie più vicine scorrono più in fretta delle chiome, la foresta lontana più lentamente. Derivare gli spostamenti dalla stessa posizione della camera, così il movimento si arresta e si inverte con la scena. A camera fissa, come nel laboratorio, non introdurre scorrimenti artificiali. Rispettare la preferenza di movimento ridotto.
@@ -16,7 +18,7 @@ Usare come punto di partenza [il modulo di parallasse](dist/parallax-v20.js) e l
 
 ## Aggiornamenti web
 
-A ogni rilascio aggiornare il nome della cache di versione, gli URL delle risorse cambiate e gli elenchi in [sw.js](dist/sw.js). Usare nomi nuovi per i disegni sostituiti. Verificare avvio da Home, riapertura senza rete dopo il primo caricamento online e aggiornamento dopo la chiusura. Non interrompere una partita attiva. Per le verifiche di questa versione consultare il [registro V21](releases/island-v21.json). Per confrontare l’ingresso automatico e la cascata precedente usare la [V20](https://isola-prototipo.vercel.app/?v=20) e il suo [registro](releases/island-v20.json).
+A ogni rilascio aggiornare il nome della cache di versione, gli URL delle risorse cambiate e gli elenchi in [sw.js](dist/sw.js). Usare nomi nuovi per i disegni sostituiti. Verificare avvio da Home, riapertura senza rete dopo il primo caricamento online e aggiornamento dopo la chiusura. Non interrompere una partita attiva. Aggiornare i pesi in [preload-v22.js](dist/preload-v22.js) insieme alle immagini o ai dati. Il 100% richiede la prima scena disegnata. Verificare anche la connessione lenta e un file mancante. Per le verifiche di questa versione consultare il [registro V22](releases/island-v22.json). La [V21](https://isola-prototipo.vercel.app/?v=21) e il suo [registro](releases/island-v21.json) conservano i comandi precedenti. Per confrontare l’ingresso automatico e la cascata precedente usare la [V20](https://isola-prototipo.vercel.app/?v=20) e il suo [registro](releases/island-v20.json).
 
 ## Storico · Interno 01 e galleria di vetro · V19, 23 dicembre 2026
 

@@ -227,3 +227,116 @@ test('a short swipe can finish on up but never on cancel, controls, or horizonta
   win.emit('pointerup',{clientX:442,clientY:170});
   assert.deepEqual(jumps,[1]);
 });
+
+function gestures(options) {
+  const actions=[];
+  return {actions, ...fixture({twoHands:true,
+    onSlide:d=>actions.push(['slide',d]), onJump:d=>actions.push(['jump',d]), ...options})};
+}
+
+test('a downward swipe slides as soon as it crosses the threshold and a return does not jump',()=>{
+  const {element,win,actions,values}=gestures();
+  element.emit('pointerdown',{clientY:190});
+  for(const clientY of [201,214,221])win.emit('pointermove',{clientY});
+  assert.deepEqual(actions,[]);
+  win.emit('pointermove',{clientY:222});
+  assert.deepEqual(actions,[['slide',-1]]);
+  for(const clientY of [252,289,234,216,237,192,181,190])win.emit('pointermove',{clientY});
+  assert.deepEqual(actions,[['slide',-1]]);
+  assert.deepEqual(values,[-1]);
+  for(const clientY of [225,190,154,127,194])win.emit('pointermove',{clientY});
+  win.emit('pointerup',{clientY:231});
+  assert.deepEqual(actions,[['slide',-1],['slide',-1],['jump',-1],['slide',-1]]);
+  assert.deepEqual(values,[-1,0]);
+});
+
+test('the second thumb can slide, tap to jump, or swipe up without taking over',()=>{
+  for(const dir of [-1,1]) {
+    const {element,win,actions,values,captures}=gestures();
+    const steer={clientX:dir===1?440:120,clientY:180};
+    const other={pointerId:2,clientX:dir===1?120:440,clientY:125,isPrimary:false};
+    element.emit('pointerdown',steer);
+    element.emit('pointerdown',other);
+    win.emit('pointermove',{...other,clientY:147});
+    assert.deepEqual(actions,[]);
+    win.emit('pointermove',{...other,clientY:180});
+    assert.deepEqual(actions,[['slide',dir]]);
+    win.emit('pointermove',{...other,clientY:196});
+    win.emit('pointerup',{...other,clientY:90});
+    assert.deepEqual(actions,[['slide',dir]]);
+    element.emit('pointerdown',other);
+    win.emit('pointerup',{...other,clientY:131});
+    assert.deepEqual(actions,[['slide',dir],['jump',dir]]);
+    element.emit('pointerdown',other);
+    win.emit('pointerup',{...other,clientY:60});
+    element.emit('pointerdown',other);
+    win.emit('pointerup',{...other,clientY:191});
+    assert.deepEqual(actions,[['slide',dir],['jump',dir],['jump',dir],['slide',dir]]);
+    assert.deepEqual(values,[dir]);
+    assert.deepEqual([...captures],[1]);
+    win.emit('pointerup',steer);
+    assert.deepEqual(values,[dir,0]);
+  }
+});
+
+test('a fast return across the starting point cannot trigger another action at release',()=>{
+  const {element,win,actions}=gestures();
+  for(const sign of [-1,1]) {
+    element.emit('pointerdown',{clientY:180});
+    win.emit('pointermove',{clientY:180+sign*56});
+    win.emit('pointermove',{clientY:180-sign*40});
+    win.emit('pointerup',{clientY:180-sign*40});
+  }
+  assert.deepEqual(actions,[['jump',-1],['slide',-1]]);
+});
+
+test('a partial swipe, horizontal drag, control, or door selection does not turn into a tap',()=>{
+  const {element,win,actions,values}=gestures({onInteract:(x,y)=>x===136 && y===180});
+  element.emit('pointerdown',{clientX:440,clientY:165});
+  const other={pointerId:2,clientX:136,clientY:120};
+  element.emit('pointerdown',other);
+  win.emit('pointermove',{...other,clientY:148});
+  win.emit('pointerup',other);
+  element.emit('pointerdown',other);
+  win.emit('pointerup',{...other,clientX:235,clientY:160});
+  element.emit('pointerdown',{...other,clientY:180});
+  win.emit('pointerup',{...other,clientY:230});
+  element.emit('pointerdown',{...other,composedPath:()=>[{matches:()=>true},element]});
+  win.emit('pointerup',{...other,clientY:230});
+  assert.deepEqual(actions,[]);
+  assert.deepEqual(values,[1]);
+});
+
+test('action capture loss and cancellation discard the tap without stopping steering',()=>{
+  for(const type of ['pointercancel','lostpointercapture']) {
+    const {element,win,actions,values,captures}=gestures();
+    const other={pointerId:2,clientX:410,clientY:140};
+    element.emit('pointerdown',{clientY:170});
+    element.emit('pointerdown',other);
+    (type==='pointercancel'?win:element).emit(type,{...other,clientY:185});
+    win.emit('pointerup',other);
+    assert.deepEqual(actions,[]);
+    assert.deepEqual(values,[-1]);
+    assert.deepEqual([...captures],[1]);
+    win.emit('pointerup',{clientY:215});
+    assert.deepEqual(actions,[['slide',-1]]);
+    assert.deepEqual(values,[-1,0]);
+  }
+});
+
+test('ending steering or resetting clears pending second-thumb gestures',()=>{
+  for(const type of ['pointerup','pointercancel','blur','resize','visibilitychange','cleanup']) {
+    const {element,win,doc,actions,values,captures,cleanup}=gestures();
+    const other={pointerId:2,clientX:410,clientY:140};
+    element.emit('pointerdown',{clientY:170});
+    element.emit('pointerdown',other);
+    if(type==='cleanup')cleanup();
+    else (type==='visibilitychange'?doc:win).emit(type,{clientY:170});
+    win.emit('pointermove',{...other,clientY:194});
+    win.emit('pointerup',other);
+    assert.deepEqual(actions,[]);
+    assert.deepEqual(values,[-1,0]);
+    assert.equal(captures.size,0);
+    cleanup();
+  }
+});

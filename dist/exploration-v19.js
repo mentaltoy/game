@@ -2,6 +2,8 @@ import {createGroundLocomotion, getGroundLocomotionPose, updateGroundLocomotion}
 import {createRoomMotion, getRoomPose, updateRoomMotion} from './room-motion.js?v=18';
 import {startJump, getJumpPose, updateJump} from './jump-motion-v19.js?v=19';
 
+import {startSlide, getSlidePose, updateSlide} from './slide-motion-v22.js?v=22';
+
 // Both doors face the camera. Coordinates below are measured on the two
 // paintings. The camera height and the actor's scale stay constant in play.
 export const DOORS = {
@@ -52,7 +54,7 @@ function enterScene(state, scene, arriving=false) {
   }
 }
 export function createExploration(roomOptions,{start='lab',manualDoors=false}={}) {
-  const state={world:roomOptions.world,roomOptions,manualDoors,passage:null,jump:null,elapsed:0};
+  const state={world:roomOptions.world,roomOptions,manualDoors,passage:null,jump:null,slide:null,elapsed:0};
   enterScene(state,start==='tunnel' ? 'tunnel' : 'lab');
   return state;
 }
@@ -61,6 +63,7 @@ const normalPose=state=>state.room ? getRoomPose(state.room)
   : {...getGroundLocomotionPose(state.corridor),surface:'tunnel'};
 
 export function getExplorationPose(state) {
+  if(state.slide)return {...getSlidePose(state.slide),surface:state.room?.surface??'tunnel'};
   if(state.jump) return {...getJumpPose(state.jump,groundOf(state)),surface:state.room?.surface??'tunnel'};
   const pose=normalPose(state);
   if(!state.passage)return pose;
@@ -83,7 +86,7 @@ export function getExplorationPose(state) {
 
 // Proximity offers an action. Only a fresh tap (or key press) commits it.
 export function nearbyDoor(state,pose=getExplorationPose(state)) {
-  if(!state.manualDoors || state.passage || state.selectedDoor || state.jump ||
+  if(!state.manualDoors || state.passage || state.selectedDoor || state.jump || state.slide ||
       state.leavingDoor || !['upper','tunnel'].includes(pose.surface))return null;
   return Math.abs(state.centre-pose.x)<=197 ? DOORS[state.scene] : null;
 }
@@ -96,21 +99,37 @@ export function selectDoor(state,door) {
   return true;
 }
 
-export function requestJump(state,direction,running) {
-  if(state.jump || state.passage || state.selectedDoor || !groundOf(state))return false;
-  state.buffer={direction,running,remaining:.64};
+function requestAction(state,action,direction,running) {
+  if(state.jump || state.slide || state.passage || state.selectedDoor || !groundOf(state))return false;
+  state.buffer={action,direction,running,remaining:.64};
   return true;
 }
-function acceptJump(state,input,dt) {
+export function requestJump(state,direction,running) {
+  return requestAction(state,'jump',direction,running);
+}
+export function requestSlide(state,direction,running) {
+  return requestAction(state,'slide',direction,running);
+}
+function acceptAction(state,input,dt) {
   const b=state.buffer;
   const ground=groundOf(state);
   if(!ground || (input && b.direction && input!==b.direction)) { state.buffer=null; return input; }
-  const jump=startJump(ground,b.direction,{running:b.running});
-  if(jump) {
-    state.jump=jump;
+  const action=b.action==='jump' ? startJump : startSlide;
+  const move=action(ground,b.direction,{running:b.running});
+  if(move) {
+    state[b.action]=move;
     state.buffer=null;
     if(state.room)state.room.fromUphillStop=false;
-  } else if((b.remaining-=dt)<=0) state.buffer=null;
+  } else {
+    // Only buffer through a turn. A slide rejected at the stairs must
+    // never auto-run the character into them after the finger is lifted.
+    const p=normalPose(state);
+    if(b.action==='slide' && !p.turn && (!b.direction || p.facing===b.direction)) {
+      state.buffer=null;
+      return input;
+    }
+    if((b.remaining-=dt)<=0)state.buffer=null;
+  }
   return b.direction || input;
 }
 function normalStep(state,input,dt,running) {
@@ -155,12 +174,14 @@ export function advanceExploration(state,input,dt,{running=true}={}) {
     }
     return;
   }
-  const command=state.buffer ? acceptJump(state,input,dt) : input;
+  const command=state.buffer ? acceptAction(state,input,dt) : input;
   let remaining=dt;
-  if(state.jump) {
-    if(updateJump(state.jump,groundOf(state),input,dt,{running})) {
-      remaining=state.jump.remainder;
-      state.jump=null;
+  if(state.jump || state.slide) {
+    const update=state.jump ? updateJump : updateSlide;
+    const action=state.jump ?? state.slide;
+    if(update(action,groundOf(state),input,dt,{running})) {
+      remaining=action.remainder;
+      state.jump=state.slide=null;
     } else remaining=0;
   }
   // Sample the end of the braking arc at the same rate as the controllers.

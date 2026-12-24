@@ -1,11 +1,13 @@
+import {createPreload} from './preload-v22.js?v=22';
+import {createSlideRenderer} from './slide-renderer-v22.js?v=22';
 import {prepareOffline} from './offline-v20.js?v=20';
-import {createExploration,advanceExploration,getExplorationPose,requestJump,nearbyDoor,selectDoor} from './exploration-v19.js?v=21';
-import {hitsDoor,paintDoorPrompt} from './door-prompt-v21.js?v=21';
+import {createExploration,advanceExploration,getExplorationPose,requestJump,requestSlide,nearbyDoor,selectDoor} from './exploration-v19.js?v=22';
+import {hitsDoor,paintDoorPrompt} from './door-prompt-v21.js?v=22';
 import {createJumpRenderer} from './jump-renderer-v19.js?v=19';
-import {createPassageRenderer,paintScene,paintShade} from './passage-renderer-v19.js?v=21';
+import {createPassageRenderer,paintScene,paintShade} from './passage-renderer-v19.js?v=22';
 import { createGroundLocomotion, updateGroundLocomotion, getGroundLocomotionPose } from './run-motion.js?v=16';
 import { createSpriteRenderer } from './sprite-renderer.js?v=8';
-import { attachScreenInput } from './screen-input.js?v=21';
+import { attachScreenInput } from './screen-input.js?v=22';
 import { createRoomMotion, updateRoomMotion, getRoomPose } from './room-motion.js?v=18';
 import { drawForeground } from './room-layout.js?v=8';
 import { createDescentRenderer } from './descent-renderer-v15.js?v=15';
@@ -28,14 +30,15 @@ const walkKeys = new Set();
 let walkMode = false;
 const studio = document.body.dataset.studio === 'true';
 const options = new URLSearchParams(window.location.search);
-const currentVersion = !studio && (!options.has('v') || options.get('v')==='21');
-const hasForest = currentVersion || (!studio && options.get('v')==='20');
+const currentVersion = !studio && (!options.has('v') || options.get('v')==='22');
+const manualDoors = currentVersion || (!studio && options.get('v')==='21');
+const hasForest = manualDoors || (!studio && options.get('v')==='20');
 const expanded = hasForest || (!studio && (options.get('v')==='19' || options.get('start')==='tunnel'));
 const installed = !studio && (window.navigator?.standalone === true ||
   window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
 if(installed)document.body.classList.add('game-app');
 const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let journey, jumpRenderer, passageRenderer, paintings;
+let journey, slideRenderer, jumpRenderer, passageRenderer, paintings;
 function currentPose() {
   if(journey)return getExplorationPose(journey);
   return studio ? getGroundLocomotionPose(motion) : getRoomPose(motion);
@@ -86,7 +89,7 @@ function render() {
   pose = currentPose();
   const paintPose = !studio && stairRenderer.prepareGroundPose
     ? stairRenderer.prepareGroundPose(pose,{isAirborne:pose.jumpPhase==='air' || pose.locomotion==='run' && !pose.runTransition && !!chooseRunFrame(pose)?.flight}) : pose;
-  const actor = pose.jumpPhase ? jumpRenderer : pose.passage && !pose.turn ? passageRenderer
+  const actor = pose.slidePhase ? slideRenderer : pose.jumpPhase ? jumpRenderer : pose.passage && !pose.turn ? passageRenderer
     : pose.surface === 'stairs' ? (pose.stairRunning || pose.stairRunHold || pose.stairRunGather ? stairRunRenderer : stairRenderer)
     : pose.locomotion === 'run' || pose.runTransition ? runRenderer : renderer;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -125,15 +128,16 @@ function render() {
     }
     canvas.dataset.door=journey.door.toFixed(3);
     canvas.dataset.camera=journey.camera.toFixed(2);
+    canvas.dataset.slide=pose.slidePhase??'';
     canvas.dataset.jump=pose.jumpPhase??'';
     canvas.dataset.lift=(pose.jumpLift??0).toFixed(2);
     canvas.dataset.passage=pose.passage??'';
   }
   canvas.dataset.position = pose.x.toFixed(2);
-  canvas.dataset.motion = pose.passage ? 'crossing' : pose.jumpPhase ? 'jumping' : pose.turn ? 'turning' : pose.settled ? 'idle' : pose.locomotion === 'run' ? 'running' : 'walking';
+  canvas.dataset.motion = pose.passage ? 'crossing' : pose.slidePhase ? 'sliding' : pose.jumpPhase ? 'jumping' : pose.turn ? 'turning' : pose.settled ? 'idle' : pose.locomotion === 'run' ? 'running' : 'walking';
   canvas.dataset.turnProgress = pose.turn ? pose.turn.progress.toFixed(3) : '';
   canvas.dataset.facing = pose.facing === 1 ? 'right' : 'left';
-  canvas.dataset.revision = currentVersion?'21':hasForest?'20':expanded?'19':'18';
+  canvas.dataset.revision = currentVersion?'22':manualDoors?'21':hasForest?'20':expanded?'19':'18';
   canvas.dataset.stairRunning = String(!!pose.stairRunning);
   canvas.dataset.descentProgress = Number.isFinite(pose.descentProgress)?pose.descentProgress.toFixed(4):'';
   canvas.dataset.stairMode = pose.surface==='stairs'?pose.mode:'';
@@ -148,7 +152,7 @@ function render() {
   canvas.dataset.head = renderer.source.head;
   canvas.dataset.device = actor.source.device ?? renderer.source.device;
   canvas.dataset.artwork = pose.passage && pose.turn ? 'turn-painted-v4'
-    : pose.jumpPhase || pose.passage || pose.surface === 'stairs'
+    : pose.slidePhase || pose.jumpPhase || pose.passage || pose.surface === 'stairs'
     ? actor.getArtwork(paintPose) : pose.locomotion === 'run' || pose.runTransition ? 'run-painted-v10' : 'walk-approved-v4';
   const source = canvas.dataset.artwork.startsWith('stair-descent-') ? descentRenderer.source : actor.source;
   canvas.dataset.grade = source.grading ?? renderer.source.grade;
@@ -188,12 +192,15 @@ walkButton?.addEventListener('click', () => {
 function jump(direction) {
   if(journey)requestJump(journey,direction,!walkMode && walkKeys.size===0);
 }
+function slide(direction) {
+  if(journey)requestSlide(journey,direction,!walkMode && walkKeys.size===0);
+}
 function interact(x,y) {
   const door=journey && nearbyDoor(journey);
   if(!door || !hitsDoor(door,journey,view,canvas,x,y))return false;
   return selectDoor(journey,door);
 }
-attachScreenInput({ twoHands:currentVersion, onInteract:currentVersion ? interact : null,
+attachScreenInput({ twoHands:manualDoors, onInteract:manualDoors ? interact : null, onSlide:currentVersion ? slide : null,
   element: document.querySelector('#experience'), onDirection: direction => setInput('screen-hold', direction),
   onJump:expanded ? jump : null });
 
@@ -247,7 +254,12 @@ for (const [button, direction] of [[leftButton, -1], [rightButton, 1]]) {
 
 const keyDirections = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
 window.addEventListener('keydown', event => {
-  if(currentVersion && journey && ['Enter','KeyE'].includes(event.code) &&
+  if(currentVersion && ['ArrowDown','KeyS'].includes(event.code) && !event.altKey && !event.metaKey && !event.ctrlKey) {
+    event.preventDefault();
+    if(!event.repeat)slide(inputDirection());
+    return;
+  }
+  if(manualDoors && journey && ['Enter','KeyE'].includes(event.code) &&
       !event.altKey && !event.metaKey && !event.ctrlKey && !event.target.closest?.('button')) {
     if(!event.repeat && selectDoor(journey,nearbyDoor(journey)))event.preventDefault();
     return;
@@ -273,7 +285,7 @@ window.addEventListener('keyup', event => {
 window.addEventListener('blur', clearInputs);
 document.addEventListener('visibilitychange', () => {
   clearInputs(); cancelAnimationFrame(animation); lastTime = 0;
-  if (initialized && !document.hidden) animation = requestAnimationFrame(tick);
+  if (canvas.dataset.ready==='true' && !document.hidden) animation = requestAnimationFrame(tick);
 });
 
 fullscreenButton.addEventListener('click', async () => {
@@ -304,38 +316,60 @@ window.visualViewport?.addEventListener('resize', resize);
 try {
   const doubleAscent = !studio && (options.get('passo') === '2' || (expanded && options.get('passo')!=='1'));
   if(expanded) {
-    const touchHint=currentVersion?' · Secondo dito per saltare · Tocca la porta per entrare':' · Scorri in alto per saltare';
-    const keyboardHint=' · ← / → · Maiusc per camminare · Spazio per saltare'+(currentVersion?' · Invio per entrare':'');
+    const touchHint=currentVersion?' · Scorri in basso per scivolare · Secondo dito per saltare · Tocca la porta per entrare'
+      : manualDoors?' · Secondo dito per saltare · Tocca la porta per entrare':' · Scorri in alto per saltare';
+    const keyboardHint=' · ← / → · Maiusc per camminare · Spazio per saltare'+
+      (currentVersion?' · ↓ per scivolare':'')+(manualDoors?' · Invio per entrare':'');
     canvas.setAttribute('aria-label',canvas.getAttribute('aria-label')+' Per saltare scorri verso l’alto oppure premi Spazio.'+
-      (currentVersion?' Puoi saltare anche toccando con un secondo dito. Vicino a una porta toccala o premi Invio per entrare.':''));
+      (currentVersion?' Per scivolare scorri in basso o premi la freccia giù.':'')+
+      (manualDoors?' Puoi saltare anche toccando con un secondo dito. Vicino a una porta toccala o premi Invio per entrare.':''));
     document.querySelector('.keyboard-hint').textContent=keyboardHint;
     if(window.matchMedia('(pointer: coarse)').matches)document.querySelector('#hint').append(touchHint);
   }
   if(currentVersion)await prepareOffline();
-  const [images,ascentFrames,transitionFrames,downFrames,stairRunFrames,extra,forest] = await Promise.all([
-    Promise.all([
+  const baseImages=[
       'interior', 'walk-approved-v4', 'turn-painted-v4', 'walk-bridges-v4', 'walk-completion-v4',
       'walk-bridges-v5-arms', 'walk-completion-v5-arms', 'walk-start-v5-arms', 'device-hidden-v6',
       'run-painted-v10', 'run-device-hidden-v10', 'run-transitions-v9', 'run-transitions-device-hidden-v9',
       'stair-up-v14', 'stair-transitions-v14', 'stair-down-v15', 'stair-links-v15',
       'stair-run-up-v17','stair-run-down-v16','stair-run-stop-v17',
       ...(doubleAscent ? ['stair-flight-v18'] : []),
-    ].map(name=>loadImage('assets/'+name+'.png'))),
-    ...['stair-up-v14','stair-transitions-v14','stair-down-v15','stair-run-v17'].map(async name=>{
-      const response=await fetch('assets/'+name+'.json');
+  ].map(name=>'assets/'+name+'.png');
+  const tables=['stair-up-v14','stair-transitions-v14','stair-down-v15','stair-run-v17'].map(name=>'assets/'+name+'.json');
+  const extras=expanded ? ['tunnel-v19','threshold-v19','jump-v19',...(currentVersion?['slide-v22']:[])]
+      .map(name=>'assets/'+name+'.png') : [];
+  const layers=hasForest ? ['valley','canopy','fronds'].map(name=>'assets/'+name+'-v20.webp') : [];
+  // Relative preparation costs observed on mobile WebKit and Chromium.
+  const work={walk:6,run:4,jump:expanded?1:0,slide:currentVersion?1:0,
+    down:studio?0:1,up:studio?0:5,stairRun:studio?0:1};
+  const preload=createPreload(loading,[...baseImages,...tables,...extras,...layers],
+    Object.values(work).reduce((sum,n)=>sum+n,0));
+  const loadImages=paths=>Promise.all(paths.map(async path=>{
+    const image=await loadImage(path);
+    preload.loaded(path);
+    return image;
+  }));
+  const [images,ascentFrames,transitionFrames,downFrames,stairRunFrames,extra,forest] = await Promise.all([
+    loadImages(baseImages),
+    ...tables.map(async path=>{
+      const response=await fetch(path);
       if(!response.ok)throw new Error('Pose delle scale non disponibili');
-      return response.json();
+      const data=await response.json();
+      preload.loaded(path);
+      return data;
     }),
-    expanded ? Promise.all(['tunnel-v19','threshold-v19','jump-v19'].map(name=>loadImage('assets/'+name+'.png'))) : null,
-    hasForest ? Promise.all(['valley','canopy','fronds'].map(name=>loadImage('assets/'+name+'-v20.webp'))) : null,
+    loadImages(extras), hasForest ? loadImages(layers) : null,
   ]);
   const [room,walkImage,turnImage,bridgeImage,extraImage,armBridgeImage,armExtraImage,armStartImage,
     devicePatchAtlas,runImage,runPatch,transitionImage,transitionDevicePatchAtlas,
     atlas,transitionAtlas,downAtlas,downLinks,runUp,runDown,runStop,runFlight] = images;
+  await preload.prepared();
   background = room;
   renderer = createSpriteRenderer({ walkImage,turnImage,bridgeImage,extraImage,armBridgeImage,armExtraImage,
     armStartImage,devicePatchAtlas,extraColumns:2,extraRows:2,extraTimes:[.365,.865,null],extraSettleCell:3 });
+  await preload.prepared(work.walk);
   runRenderer = createRunRenderer({ runImage,devicePatchAtlas:runPatch,transitionImage,transitionDevicePatchAtlas,groundRenderer:renderer });
+  await preload.prepared(work.run);
   world = { width: background.width, height: background.height, floor: background.height * .836, characterHeight: background.height * (studio ? .55 : .278) };
   const runStride = world.characterHeight * RUN_STRIDE_HEIGHT;
   const runSpeed = runStride / RUN_PERIOD;
@@ -343,28 +377,37 @@ try {
   const roomOptions={ world, x:world.width*(onLanding ? .715 : .354), facing:onLanding?-1:1,
     height:world.characterHeight, speed:160, runStride, runSpeed, supportLockedAscent:true, supportLockedDescent:true, runStairs:true, doubleAscent };
   if(expanded) {
-    paintings={lab:room,tunnel:extra[0],forest,flow:currentVersion};
+    paintings={lab:room,tunnel:extra[0],forest,flow:manualDoors};
     passageRenderer=createPassageRenderer(extra[1]);
     jumpRenderer=createJumpRenderer({atlas:extra[2],devicePatchAtlas:runPatch});
-    journey=createExploration(roomOptions,{start:options.get('start'),manualDoors:currentVersion});
+    await preload.prepared(work.jump);
+    if(currentVersion) {
+      slideRenderer=createSlideRenderer({atlas:extra[3],devicePatchAtlas:runPatch,jumpRenderer});
+      await preload.prepared(work.slide);
+    }
+    journey=createExploration(roomOptions,{start:options.get('start'),manualDoors});
   }
   motion = studio
     ? createGroundLocomotion({ x: world.width * .5, min: world.width * .174, max: world.width * .826, height: world.characterHeight, floor: world.floor, speed: 250, runStride, runSpeed })
     : journey?.room ?? createRoomMotion(roomOptions);
   if (!studio) {
     descentRenderer=createDescentRenderer({atlas:downAtlas,links:downLinks,frames:downFrames,groundRenderer:renderer,nodes:motion.nodes});
+    await preload.prepared(work.down);
     stairRenderer=createAscentRenderer({atlas,frames:ascentFrames,transitionAtlas,transitionFrames,groundRenderer:renderer,
       legacyRenderer:descentRenderer,nodes:motion.nodes});
+    await preload.prepared(work.up);
     stairRunRenderer=createStairRunRenderer({runUp,runDown,runStop,runFlight,runRenderer,
       frames:stairRunFrames,nodes:motion.nodes});
+    await preload.prepared(work.stairRun);
   }
   pose = currentPose();
   initialized = true;
-  canvas.dataset.ready = 'true';
-  loading.hidden = true;
   resize();
-  animation = requestAnimationFrame(tick);
+  await preload.finish();
+  canvas.dataset.ready = 'true';
+  if(!document.hidden)animation = requestAnimationFrame(tick);
 } catch (error) {
+  loading.setAttribute('role','alert');
   loading.textContent = 'La scena non è stata caricata. Ricarica la pagina per riprovare.';
   leftButton.disabled = rightButton.disabled = true;
   console.error(error);

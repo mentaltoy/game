@@ -14,7 +14,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
   <link rel="icon" sizes="32x32" type="image/png" href="/icons/island-32.png">
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
   <main class="experience" id="experience">
@@ -26,9 +26,15 @@
     <div class="scene-area">
       <div class="stage" id="stage">
         <canvas id="scene" tabindex="0" aria-label="Scena interattiva. Tieni premuta la metà sinistra o destra dello schermo per correre. Attiva Cammina per andare piano. Da tastiera usa le frecce o A e D. Tieni premuto Maiusc per camminare."></canvas>
-        <div class="loading" id="loading" role="status">
-          <span class="loading-dot" aria-hidden="true"></span>
-          <span>Preparazione della scena…</span>
+        <div class="loading launch" id="loading" data-screen-input-ignore>
+          <div class="launch-panel">
+            <img src="/icons/island-192.png" width="192" height="192" alt="">
+            <p class="launch-title">island</p>
+            <div class="launch-track" role="progressbar" aria-label="Caricamento di island"
+                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+            <p class="launch-percent" aria-hidden="true">0%</p>
+            <p class="launch-status" role="status" aria-live="polite" aria-atomic="true">Caricamento di island</p>
+          </div>
         </div>
       </div>
     </div>
@@ -53,6 +59,6 @@
       </button>
     </footer>
   </main>
-  <script type="module" src="game.js?v=21"></script>
+  <script type="module" src="game.js?v=22"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 import {paintForest} from './parallax-v20.js?v=21';
-import {DOORS,TUNNEL,ease,passageShade} from './exploration-v19.js?v=21';
+import {DOORS,TUNNEL,ease,passageShade} from './exploration-v19.js?v=22';
 
 // The steel panel slides behind its original painted jamb. The view on
 // the far side is a crop of the *other* room, at the same floor level.

@@ -50,6 +50,45 @@ canvas { width: 100%; height: 100%; display: block; }
 .loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px; background: #101615; color: var(--muted); font-size: 12px; letter-spacing: .03em; transition: opacity 280ms ease; }
 .loading[hidden], .loading.is-hidden { display: none; }
 .loading-dot { width: 5px; height: 5px; background: var(--accent); border-radius: 50%; box-shadow: 0 0 10px #d5b77e35; }
+.launch {
+  position: fixed;
+  z-index: 4;
+  padding: 18px;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 46%, #192924 0%, var(--background) 65%);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.4;
+  transition: opacity 160ms ease-in;
+}
+.launch.is-ready { opacity: 0; }
+.launch-panel { width: min(216px, 72vw); }
+.launch-panel img {
+  display: block;
+  width: clamp(56px, 23svh, 108px);
+  height: auto;
+  border-radius: 22%;
+  margin: 0 auto;
+}
+.launch-title {
+  margin: clamp(8px, 3svh, 16px) 0 clamp(16px, 6svh, 32px);
+  font-weight: 500;
+  font-size: clamp(20px, 6svh, 26px);
+  letter-spacing: .075em;
+}
+.launch-track { height: 3px; border-radius: 2px; overflow: hidden; background: #45554e; }
+.launch-track::before {
+  content: "";
+  display: block;
+  width: var(--ready, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: #ffda92;
+  transition: width 100ms linear;
+}
+.launch.is-ready .launch-track::before { transition: none; }
+.launch-percent { margin-top: 10px; color: #ffde9e; font-weight: 500; font-variant-numeric: tabular-nums; }
+.launch-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .controls-bar { flex: 0 0 auto; min-height: 90px; display: flex; align-items: center; gap: 24px; }
 .movement-controls { display: flex; flex: 0 0 auto; gap: 10px; }
 .direction-button, .fullscreen-button, .walk-button { display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: #c4cbbf; transition: background 120ms ease, border-color 120ms ease, color 120ms ease; }

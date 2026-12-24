@@ -1,6 +1,6 @@
 # island
 
-[Gioca](https://isola-prototipo.vercel.app/) · [Parti dalla galleria](https://isola-prototipo.vercel.app/?start=tunnel) · [Guarda il percorso](https://isola-prototipo.vercel.app/island-v21.mp4)
+[Gioca](https://isola-prototipo.vercel.app/) · [Parti dalla galleria](https://isola-prototipo.vercel.app/?start=tunnel) · [Guarda la scivolata](https://isola-prototipo.vercel.app/island-v22.mp4)
 
 Avventura a scorrimento laterale per iPhone, con ambienti e personaggio dipinti. Il nome **island** è provvisorio. La versione corrente è sempre all’indirizzo principale.
 
@@ -8,14 +8,21 @@ Avventura a scorrimento laterale per iPhone, con ambienti e personaggio dipinti.
 
 Apri [island](https://isola-prototipo.vercel.app/) in Safari e scegli **Condividi → Aggiungi alla schermata Home**. Lascia attivo **Apri come app web** se presente e tocca **Aggiungi**. [Guida Apple](https://support.apple.com/it-it/guide/iphone/iphea86e5236/ios).
 
-Apri l’icona con una connessione attiva e aspetta che appaia la stanza. Il primo caricamento richiede circa 35 MB. Se il dispositivo conserva la copia locale, puoi riaprire il gioco senza rete. Usa il telefono in orizzontale per giocare a schermo intero.
+Apri l’icona con una connessione attiva e aspetta che appaia la stanza. Il primo caricamento richiede circa 37 MB. Se il dispositivo conserva la copia locale, puoi riaprire il gioco senza rete. Usa il telefono in orizzontale per giocare a schermo intero.
 
 ## Come si gioca
 
 - Tieni premuta la metà destra o sinistra dello schermo per correre. Con **Cammina** passi al passo normale.
-- Per saltare in piano, tieni premuta la direzione e tocca lo schermo con l’altro pollice. Se mantieni la direzione, lo scienziato riprende la corsa appena atterra. Puoi anche scorrere in alto con un solo dito.
+- Per scivolare, scorri verso il basso. Puoi farlo con il dito che guida oppure tenere la direzione con un pollice e scorrere con l’altro. Se tieni premuto riparti, se rilasci durante la scivolata ti rialzi sul posto. Serve un tratto di pavimento libero in piano.
+- Per saltare, scorri verso l’alto oppure dai un tocco breve con l’altro pollice. Il salto parte al rilascio del tocco. Se mantieni la direzione, lo scienziato riprende la corsa appena atterra.
 - Quando compare il triangolino dorato, tocca la porta o il triangolino per entrare. Puoi oltrepassare la porta e tornare a sceglierla. Per rientrare dal tunnel vale lo stesso gesto.
-- Su computer usa ← e → o A e D per muoverti, Maiusc per camminare, Spazio o ↑ per saltare. Clicca la porta oppure premi Invio o E.
+- Su computer usa ← e → o A e D per muoverti, Maiusc per camminare, Spazio o ↑ per saltare e ↓ o S per scivolare. Clicca la porta oppure premi Invio o E.
+
+## V22
+
+La scivolata usa 24 pose dipinte e due uscite, per ripartire o fermarsi. Sullo schermo iniziale la percentuale avanza con il caricamento dei file e la preparazione delle animazioni. Il 100% compare quando è pronta la prima scena.
+
+[Registro V22](releases/island-v22.json) · [Disegni e movimento](art/slide-v22/README.md) · [Confronta la V21](https://isola-prototipo.vercel.app/?v=21) · [Video del percorso V21](https://isola-prototipo.vercel.app/island-v21.mp4)
 
 ## V21
 
