@@ -1,3 +1,5 @@
+import {paintLabWindow} from './lab-window-v24.js?v=24';
+
 // The original lab starts at x=0. The shaft lips are measured on the
 // chemistry painting, not in screen coordinates. The tunnel has its own scale.
 const WEST=-2099, EAST=2061;
@@ -86,9 +88,8 @@ export function plantReturn(ctx,plant,state,animate){
   ctx.restore();
 }
 
-// Keep the approved painted palms behind their original mullions.
-// Two moving transparent layers add depth as the camera leaves the room.
-function labGlass(ctx,forest,offset){
+// Preserved only for the historical ?v=23 link.
+function legacyLabGlass(ctx,forest,offset){
   if(offset>=0 || offset<=-1644)return;
   const [,canopy,fronds]=forest;
   ctx.save();
@@ -120,7 +121,8 @@ export function paintLab(ctx,state,images,animate){
     // Close the join between equipment racks with the same utility riser.
     ctx.drawImage(images.chemistry,959,215,34,466,-30,105,34,672);
   }
-  if(animate)labGlass(ctx,images.forest,scroll);
+  if(animate && images.windowLayers)paintLabWindow(ctx,images.windowLayers,scroll);
+  else if(animate && images.legacyGlass)legacyLabGlass(ctx,images.forest,scroll);
 }
 
 export function clipDeck(ctx,wing,y,inside){

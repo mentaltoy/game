@@ -60,7 +60,7 @@ function fixture() {
 test('island preloads all current page dependencies, leaving the paintings to first use',async()=>{
   const f=fixture();
   await f.install();
-  const files=f.stores.get('island-play-23');
+  const files=f.stores.get('island-play-24');
   const required=new Set(['/']);
   function visit(path) {
     if (required.has(path))return;
@@ -87,19 +87,19 @@ test('one download per drawing, even when a partial first session is resumed',as
   await f.request(second);
   f.offline();
   assert.equal((await f.request(second)).path,second);
-  for (const path of ['/','/?start=tunnel','/?start=lab','/?v=23&passo=1&start=scala','/index.html']) {
+  for (const path of ['/','/?start=tunnel','/?start=lab','/?v=24&passo=1&start=scala','/index.html']) {
     assert.equal((await f.request(path,{mode:'navigate'})).path,'/');
   }
-  assert.equal((await f.request('/game.js?v=23')).path,'/game.js?v=23');
+  assert.equal((await f.request('/game.js?v=24')).path,'/game.js?v=24');
   assert.deepEqual(f.downloads,[first,second]);
 });
 
 test('the worker ignores historical pages, arbitrary URLs, media and other origins',()=>{
   const f=fixture();
-  for(const url of ['/?v=19','/?v=20','/?v=21','/?v=22','/?start=tunnel&start=scala','/?v=24','/?x=42','/studio.html','/stair-study/','/admin']) {
+  for(const url of ['/?v=19','/?v=20','/?v=21','/?v=22','/?v=23','/?start=tunnel&start=scala','/?v=25','/?x=42','/studio.html','/stair-study/','/admin']) {
     assert.equal(f.request(url,{mode:'navigate'}),undefined);
   }
-  for(const url of ['/galleria-v19.mp4','/assets/interior.png?x=5','/game.js?v=24','/assets/idle.png',
+  for(const url of ['/galleria-v19.mp4','/assets/interior.png?x=5','/game.js?v=25','/assets/idle.png',
     'https://another.example/assets/interior.png','/sw.js'])assert.equal(f.request(url),undefined);
   assert.equal(f.request('/assets/interior.png',{method:'POST'}),undefined);
   assert.equal(f.request('/assets/interior.png',{headers:new Headers({Range:'bytes=0-4'})}),undefined);
@@ -108,18 +108,18 @@ test('the worker ignores historical pages, arbitrary URLs, media and other origi
 test('failed updates leave the last game playable and activation only retires stale game files',async()=>{
   const f=fixture();
   f.self.registration.active={};
-  f.stores.set('island-play-22',new Map([['/',{path:'previous'}]]));
+  f.stores.set('island-play-23',new Map([['/',{path:'previous'}]]));
   f.stores.set('other-site',new Map());
   f.stores.set('island-art',new Map([['/assets/unused.png',{}],['/assets/interior.png',{from:'prior'}]]));
   f.fail('/assets/fall-v23.png');
   await assert.rejects(f.install(),/missing/);
   assert.equal(f.claims(),0);
-  assert.ok(f.stores.has('island-play-22'));
+  assert.ok(f.stores.has('island-play-23'));
   f.fail('');
   await f.install();
-  assert.ok(f.stores.has('island-play-22'));
+  assert.ok(f.stores.has('island-play-23'));
   await f.activate();
-  assert.ok(!f.stores.has('island-play-22'));
+  assert.ok(!f.stores.has('island-play-23'));
   assert.ok(f.stores.has('other-site'));
   assert.equal(f.stores.get('island-art').size,36);
   assert.equal(f.stores.get('island-art').get('/assets/interior.png').from,'prior');

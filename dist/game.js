@@ -1,4 +1,5 @@
-import {WING,followLab,clipDeck,paintShaft,plantReturn} from './wing-v23.js?v=23';
+import {createLabWindow} from './lab-window-v24.js?v=24';
+import {WING,followLab,clipDeck,paintShaft,plantReturn} from './wing-v23.js?v=24';
 import {createFallRenderer} from './fall-renderer-v23.js?v=23';
 import {createPreload} from './preload-v22.js?v=23';
 import {createSlideRenderer} from './slide-renderer-v22.js?v=22';
@@ -6,7 +7,7 @@ import {prepareOffline} from './offline-v20.js?v=20';
 import {createExploration,retryExploration,advanceExploration,getExplorationPose,requestJump,requestSlide,nearbyDoor,selectDoor} from './exploration-v19.js?v=23';
 import {hitsDoor,paintDoorPrompt} from './door-prompt-v21.js?v=23';
 import {createJumpRenderer} from './jump-renderer-v19.js?v=19';
-import {createPassageRenderer,paintScene,paintShade} from './passage-renderer-v19.js?v=23';
+import {createPassageRenderer,paintScene,paintShade} from './passage-renderer-v19.js?v=24';
 import { createGroundLocomotion, updateGroundLocomotion, getGroundLocomotionPose } from './run-motion.js?v=16';
 import { createSpriteRenderer } from './sprite-renderer.js?v=8';
 import { attachScreenInput } from './screen-input.js?v=22';
@@ -32,7 +33,8 @@ const walkKeys = new Set();
 let walkMode = false;
 const studio = document.body.dataset.studio === 'true';
 const options = new URLSearchParams(window.location.search);
-const wings = !studio && (!options.has('v') || options.get('v')==='23');
+const originalGlass = !studio && (!options.has('v') || options.get('v')==='24');
+const wings = originalGlass || (!studio && options.get('v')==='23');
 const currentVersion = wings || (!studio && options.get('v')==='22');
 const failure = document.querySelector('#failure');
 const retry = document.querySelector('#retry');
@@ -161,7 +163,7 @@ function render() {
   canvas.dataset.motion = journey?.failed ? 'failed' : pose.fallPhase ? 'falling' : pose.passage ? 'crossing' : pose.slidePhase ? 'sliding' : pose.jumpPhase ? 'jumping' : pose.turn ? 'turning' : pose.settled ? 'idle' : pose.locomotion === 'run' ? 'running' : 'walking';
   canvas.dataset.turnProgress = pose.turn ? pose.turn.progress.toFixed(3) : '';
   canvas.dataset.facing = pose.facing === 1 ? 'right' : 'left';
-  canvas.dataset.revision = wings?'23':currentVersion?'22':manualDoors?'21':hasForest?'20':expanded?'19':'18';
+  canvas.dataset.revision = originalGlass?'24':wings?'23':currentVersion?'22':manualDoors?'21':hasForest?'20':expanded?'19':'18';
   canvas.dataset.stairRunning = String(!!pose.stairRunning);
   canvas.dataset.descentProgress = Number.isFinite(pose.descentProgress)?pose.descentProgress.toFixed(4):'';
   canvas.dataset.stairMode = pose.surface==='stairs'?pose.mode:'';
@@ -386,7 +388,7 @@ try {
     document.querySelector('.keyboard-hint').textContent=keyboardHint;
     if(window.matchMedia('(pointer: coarse)').matches)document.querySelector('#hint').append(touchHint);
   }
-  if(wings)await prepareOffline();
+  if(originalGlass)await prepareOffline();
   const baseImages=[
       'interior', 'walk-approved-v4', 'turn-painted-v4', 'walk-bridges-v4', 'walk-completion-v4',
       'walk-bridges-v5-arms', 'walk-completion-v5-arms', 'walk-start-v5-arms', 'device-hidden-v6',
@@ -440,6 +442,8 @@ try {
     height:world.characterHeight, speed:160, runStride, runSpeed, supportLockedAscent:true, supportLockedDescent:true, runStairs:true, doubleAscent };
   if(expanded) {
     paintings={lab:room,tunnel:extra[0],forest,flow:manualDoors,chemistry:extra[4],radio:extra[5],plant:extra[7]};
+    if(originalGlass && animate)paintings.windowLayers=createLabWindow(room);
+    paintings.legacyGlass=wings && !originalGlass;
     passageRenderer=createPassageRenderer(extra[1]);
     jumpRenderer=createJumpRenderer({atlas:extra[2],devicePatchAtlas:runPatch});
     await preload.prepared(work.jump);

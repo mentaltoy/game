@@ -1,4 +1,4 @@
-import {paintLab,paintRadio} from './wing-v23.js?v=23';
+import {paintLab,paintRadio} from './wing-v23.js?v=24';
 import {paintForest} from './parallax-v20.js?v=21';
 import {DOORS,TUNNEL,ease,passageShade} from './exploration-v19.js?v=23';
 

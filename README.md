@@ -1,6 +1,6 @@
 # island
 
-[Gioca](https://isola-prototipo.vercel.app/) · [Parti dalla galleria](https://isola-prototipo.vercel.app/?start=tunnel) · [Prova il salto](https://isola-prototipo.vercel.app/?start=lab) · [Guarda il video](https://isola-prototipo.vercel.app/island-v23.mp4)
+[Gioca](https://isola-prototipo.vercel.app/) · [Parti dalla galleria](https://isola-prototipo.vercel.app/?start=tunnel) · [Prova il salto](https://isola-prototipo.vercel.app/?start=lab) · [Guarda il video](https://isola-prototipo.vercel.app/island-v24.mp4)
 
 Avventura a scorrimento laterale per iPhone, con ambienti e personaggio dipinti. Il nome **island** è provvisorio. La versione corrente è sempre all’indirizzo principale.
 
@@ -17,6 +17,12 @@ Apri l’icona con una connessione attiva e aspetta che appaia la stanza. Il pri
 - Per saltare, scorri verso l’alto oppure dai un tocco breve con l’altro pollice. Il salto parte al rilascio del tocco. Se mantieni la direzione, lo scienziato riprende la corsa appena atterra.
 - Quando compare il triangolino dorato, tocca la porta o il triangolino per entrare. Puoi oltrepassare la porta e tornare a sceglierla. Per rientrare dal tunnel vale lo stesso gesto.
 - Su computer usa ← e → o A e D per muoverti, Maiusc per camminare, Spazio o ↑ per saltare e ↓ o S per scivolare. Clicca la porta oppure premi Invio o E.
+
+## V24
+
+Nella stanza iniziale, corri verso sinistra e poi torna verso le scale. Le palme, la chioma centrale e gli alberi sul fondo scorrono a tre velocità diverse dietro la vetrata. Tutti i piani derivano dal dipinto originale della stanza. La lampada, i montanti e il corrimano restano in primo piano.
+
+[Registro V24](releases/island-v24.json) · [Confronta la V23](https://isola-prototipo.vercel.app/?v=23) · [Video del percorso V23](https://isola-prototipo.vercel.app/island-v23.mp4)
 
 ## V23
 
