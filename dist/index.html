@@ -14,7 +14,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
   <link rel="icon" sizes="32x32" type="image/png" href="/icons/island-32.png">
-  <link rel="stylesheet" href="style.css?v=22">
+  <link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
   <main class="experience" id="experience">
@@ -58,7 +58,16 @@
         <svg viewBox="0 0 24 24" width="21" height="21" fill="none" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
     </footer>
+    <dialog id="failure" aria-labelledby="outcome" data-screen-input-ignore>
+      <h1 id="outcome">Missione fallita</h1>
+      <button type="button" id="retry" autofocus>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 10a8 8 0 1 1 1.8 7.3M4 4.5V10h5.5"/>
+        </svg>
+        Ricomincia
+      </button>
+    </dialog>
   </main>
-  <script type="module" src="game.js?v=22"></script>
+  <script type="module" src="game.js?v=23"></script>
 </body>
 </html>

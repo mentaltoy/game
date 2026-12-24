@@ -1,14 +1,15 @@
 // One complete offline copy of the playable release. Bump this name with
 // every change to the game, and version changed resources at their URLs.
 const PREFIX = 'island-play-';
-const CACHE = PREFIX + '22';
+const CACHE = PREFIX + '23';
 const ART = 'island-art';
 const shell = ['/', '/manifest.webmanifest', '/icons/apple-touch-icon.png',
   '/icons/island-32.png', '/icons/island-192.png', '/icons/island-512.png',
-  '/preload-v22.js?v=22', '/slide-renderer-v22.js?v=22', '/slide-motion-v22.js?v=22',
-  '/offline-v20.js?v=20', '/door-prompt-v21.js?v=22', '/waterfall-v21.js?v=21',
-  '/style.css?v=22', '/game.js?v=22', '/passage-renderer-v19.js?v=22', '/parallax-v20.js?v=21',
-  '/exploration-v19.js?v=22', '/jump-renderer-v19.js?v=19', '/jump-motion-v19.js?v=19',
+  '/gap-v23.js?v=23', '/wing-v23.js?v=23', '/fall-renderer-v23.js?v=23',
+  '/preload-v22.js?v=23', '/slide-renderer-v22.js?v=22', '/slide-motion-v22.js?v=22',
+  '/offline-v20.js?v=20', '/door-prompt-v21.js?v=23', '/waterfall-v21.js?v=21',
+  '/style.css?v=23', '/game.js?v=23', '/passage-renderer-v19.js?v=23', '/parallax-v20.js?v=21',
+  '/exploration-v19.js?v=23', '/jump-renderer-v19.js?v=19', '/jump-motion-v19.js?v=19',
   '/screen-input.js?v=22', '/room-motion.js?v=18', '/stair-motion.js?v=18',
   '/ascent-renderer-v14.js?v=18', '/stair-run-renderer-v16.js?v=18', '/run-motion.js?v=16',
   '/descent-renderer-v15.js?v=15', '/run-renderer-v10.js?v=10', '/run-grade-v10.js',
@@ -24,7 +25,7 @@ const artwork = [
     'run-painted-v10', 'run-device-hidden-v10', 'run-transitions-v9', 'run-transitions-device-hidden-v9',
     'stair-up-v14', 'stair-transitions-v14', 'stair-down-v15', 'stair-links-v15',
     'stair-run-up-v17', 'stair-run-down-v16', 'stair-run-stop-v17', 'stair-flight-v18',
-    'tunnel-v19', 'threshold-v19', 'jump-v19', 'slide-v22',
+    'tunnel-v19', 'threshold-v19', 'jump-v19', 'slide-v22', 'chemistry-v23', 'radio-v23', 'fall-v23', 'plant-v23',
   ].map(name => '/assets/' + name + '.png'),
   ...['stair-up-v14', 'stair-transitions-v14', 'stair-down-v15', 'stair-run-v17']
     .map(name => '/assets/' + name + '.json'),
@@ -76,7 +77,7 @@ async function drawing(request, key) {
 
 function gamePage(url) {
   if (url.pathname !== '/' && url.pathname !== '/index.html') return false;
-  const allowed = { v: ['22'], start: ['scala', 'tunnel'], passo: ['1', '2'] };
+  const allowed = { v: ['23'], start: ['scala', 'tunnel', 'lab'], passo: ['1', '2'] };
   for (const [key, value] of url.searchParams) {
     if (!Object.hasOwn(allowed, key) || !allowed[key].includes(value) || url.searchParams.getAll(key).length > 1) return false;
   }

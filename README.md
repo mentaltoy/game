@@ -1,6 +1,6 @@
 # island
 
-[Gioca](https://isola-prototipo.vercel.app/) · [Parti dalla galleria](https://isola-prototipo.vercel.app/?start=tunnel) · [Guarda la scivolata](https://isola-prototipo.vercel.app/island-v22.mp4)
+[Gioca](https://isola-prototipo.vercel.app/) · [Parti dalla galleria](https://isola-prototipo.vercel.app/?start=tunnel) · [Prova il salto](https://isola-prototipo.vercel.app/?start=lab) · [Guarda il video](https://isola-prototipo.vercel.app/island-v23.mp4)
 
 Avventura a scorrimento laterale per iPhone, con ambienti e personaggio dipinti. Il nome **island** è provvisorio. La versione corrente è sempre all’indirizzo principale.
 
@@ -8,7 +8,7 @@ Avventura a scorrimento laterale per iPhone, con ambienti e personaggio dipinti.
 
 Apri [island](https://isola-prototipo.vercel.app/) in Safari e scegli **Condividi → Aggiungi alla schermata Home**. Lascia attivo **Apri come app web** se presente e tocca **Aggiungi**. [Guida Apple](https://support.apple.com/it-it/guide/iphone/iphea86e5236/ios).
 
-Apri l’icona con una connessione attiva e aspetta che appaia la stanza. Il primo caricamento richiede circa 37 MB. Se il dispositivo conserva la copia locale, puoi riaprire il gioco senza rete. Usa il telefono in orizzontale per giocare a schermo intero.
+Apri l’icona con una connessione attiva e aspetta che appaia la stanza. Il primo caricamento richiede circa 43 MB. Se il dispositivo conserva la copia locale, puoi riaprire il gioco senza rete. Usa il telefono in orizzontale per giocare a schermo intero.
 
 ## Come si gioca
 
@@ -17,6 +17,16 @@ Apri l’icona con una connessione attiva e aspetta che appaia la stanza. Il pri
 - Per saltare, scorri verso l’alto oppure dai un tocco breve con l’altro pollice. Il salto parte al rilascio del tocco. Se mantieni la direzione, lo scienziato riprende la corsa appena atterra.
 - Quando compare il triangolino dorato, tocca la porta o il triangolino per entrare. Puoi oltrepassare la porta e tornare a sceglierla. Per rientrare dal tunnel vale lo stesso gesto.
 - Su computer usa ← e → o A e D per muoverti, Maiusc per camminare, Spazio o ↑ per saltare e ↓ o S per scivolare. Clicca la porta oppure premi Invio o E.
+
+## V23
+
+Dalla stanza iniziale corri a sinistra, oltre il banco degli strumenti, per entrare nel **laboratorio di chimica 04**. Prendi la rincorsa e salta poco prima della luce ambra che segna l’apertura. Puoi attraversarla nei due sensi. Camminando il salto è più corto.
+
+Se cadi compare **Missione fallita**. Tocca **Ricomincia** o premi Invio. Riparti sullo stesso lato del varco, con lo spazio per la rincorsa. Il punto di ripartenza vale per la partita in corso.
+
+A destra, sali le scale, tocca la porta e prosegui oltre la galleria di vetro per raggiungere la **sala radio** affacciata sul Pacifico.
+
+[Registro V23](releases/island-v23.json) · [Tavole e movimento](art/wing-v23/README.md) · [Confronta la V22](https://isola-prototipo.vercel.app/?v=22) · [Video della scivolata](https://isola-prototipo.vercel.app/island-v22.mp4)
 
 ## V22
 

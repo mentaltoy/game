@@ -1,5 +1,6 @@
+import {paintLab,paintRadio} from './wing-v23.js?v=23';
 import {paintForest} from './parallax-v20.js?v=21';
-import {DOORS,TUNNEL,ease,passageShade} from './exploration-v19.js?v=22';
+import {DOORS,TUNNEL,ease,passageShade} from './exploration-v19.js?v=23';
 
 // The steel panel slides behind its original painted jamb. The view on
 // the far side is a crop of the *other* room, at the same floor level.
@@ -92,12 +93,18 @@ function drawRainforest(ctx,time,offset,original) {
 export function paintScene(ctx,state,images,animate=true) {
   ctx.save();
   ctx.scale(state.scale,state.scale);
-  if(state.scene==='lab')ctx.drawImage(images.lab,0,0);
+  if(state.scene==='lab'){
+    if(state.wing)paintLab(ctx,state,images,animate);
+    else ctx.drawImage(images.lab,0,0);
+  }
   else {
     ctx.drawImage(images.tunnel,0,0,TUNNEL.width,TUNNEL.height);
     const offset=state.camera/state.scale;
-    if(images.forest && animate)paintForest(ctx,images.forest,offset,state.elapsed,images.flow);
-    if(animate)drawRainforest(ctx,state.elapsed,offset,!images.forest);
+    if(offset<TUNNEL.width){
+      if(images.forest && animate)paintForest(ctx,images.forest,offset,state.elapsed,images.flow);
+      if(animate)drawRainforest(ctx,state.elapsed,offset,!images.forest);
+    }
+    if(state.wing)paintRadio(ctx,state,images,animate);
   }
   drawDoor(ctx,state.scene,images,state.door,images.flow);
   ctx.restore();

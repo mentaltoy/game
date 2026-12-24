@@ -1,4 +1,4 @@
-import {ease} from './exploration-v19.js?v=22';
+import {ease} from './exploration-v19.js?v=23';
 
 // The tip sits just above the lintel. Coordinates are in world pixels
 // so both rooms share the same small amber signal at the same scale.

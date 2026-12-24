@@ -1,8 +1,8 @@
 import {createGroundLocomotion, getGroundLocomotionPose, updateGroundLocomotion} from './run-motion.js?v=16';
 import {createRoomMotion, getRoomPose, updateRoomMotion} from './room-motion.js?v=18';
 import {startJump, getJumpPose, updateJump} from './jump-motion-v19.js?v=19';
-
 import {startSlide, getSlidePose, updateSlide} from './slide-motion-v22.js?v=22';
+import {extendLab, takeoff, nearGap, lostSupport, advanceFall, fallingPose, checkpoint} from './gap-v23.js?v=23';
 
 // Both doors face the camera. Coordinates below are measured on the two
 // paintings. The camera height and the actor's scale stay constant in play.
@@ -38,7 +38,9 @@ function enterScene(state, scene, arriving=false) {
   state.cameraVelocity=0;
   state.buffer=null;
   if(scene==='lab') {
-    state.room=createRoomMotion(arriving ? {...roomOptions,x:centre,facing:-1} : roomOptions);
+    const spawn=arriving ? {...roomOptions,x:centre,facing:-1} : roomOptions;
+    state.room=createRoomMotion(spawn);
+    if(state.wing)extendLab(state.room,state.wing,spawn.x);
     // A front-facing door can be passed without using it.
     if(!state.manualDoors) {
       state.room.bounds.max=centre;
@@ -48,21 +50,33 @@ function enterScene(state, scene, arriving=false) {
   } else {
     state.room=null;
     state.corridor=createGroundLocomotion({
-      ...roomOptions, min:centre, max:(TUNNEL.width-103)*scale,
+      ...roomOptions, min:centre, max:((state.wing?.tunnelWidth??TUNNEL.width)-103)*scale,
       x:arriving ? centre : 320*scale, facing:1, floor:TUNNEL.floor*scale,
     });
   }
 }
-export function createExploration(roomOptions,{start='lab',manualDoors=false}={}) {
-  const state={world:roomOptions.world,roomOptions,manualDoors,passage:null,jump:null,slide:null,elapsed:0};
+export function createExploration(roomOptions,{start='lab',manualDoors=false,wing=null}={}) {
+  const state={world:roomOptions.world,roomOptions,manualDoors,wing,passage:null,jump:null,slide:null,
+    elapsed:0,fall:null,failed:false};
   enterScene(state,start==='tunnel' ? 'tunnel' : 'lab');
   return state;
+}
+export function retryExploration(state) {
+  if(!state.failed)return false;
+  const point=checkpoint(state);
+  state.room=createRoomMotion({...state.roomOptions,...point});
+  extendLab(state.room,state.wing,point.x);
+  state.fall=state.passage=state.selectedDoor=state.buffer=state.jump=state.slide=null;
+  state.failed=state.leavingDoor=state.doorTarget=false;
+  state.marker=state.door=state.cameraVelocity=0;
+  return true;
 }
 const groundOf=state=>state.room ? state.room.ground : state.corridor;
 const normalPose=state=>state.room ? getRoomPose(state.room)
   : {...getGroundLocomotionPose(state.corridor),surface:'tunnel'};
 
 export function getExplorationPose(state) {
+  if(state.fall)return fallingPose(state.fall,normalPose(state));
   if(state.slide)return {...getSlidePose(state.slide),surface:state.room?.surface??'tunnel'};
   if(state.jump) return {...getJumpPose(state.jump,groundOf(state)),surface:state.room?.surface??'tunnel'};
   const pose=normalPose(state);
@@ -100,7 +114,7 @@ export function selectDoor(state,door) {
 }
 
 function requestAction(state,action,direction,running) {
-  if(state.jump || state.slide || state.passage || state.selectedDoor || !groundOf(state))return false;
+  if(state.fall || state.jump || state.slide || state.passage || state.selectedDoor || !groundOf(state))return false;
   state.buffer={action,direction,running,remaining:.64};
   return true;
 }
@@ -115,7 +129,9 @@ function acceptAction(state,input,dt) {
   const ground=groundOf(state);
   if(!ground || (input && b.direction && input!==b.direction)) { state.buffer=null; return input; }
   const action=b.action==='jump' ? startJump : startSlide;
-  const move=action(ground,b.direction,{running:b.running});
+  const launch=b.action==='jump' && state.wing && state.room?.surface==='lower'
+    ? takeoff(ground,state.wing,b.direction,b.running) : ground;
+  const move=action(launch,b.direction,{running:b.running});
   if(move) {
     state[b.action]=move;
     state.buffer=null;
@@ -159,22 +175,7 @@ function normalStep(state,input,dt,running) {
   }
 }
 
-export function advanceExploration(state,input,dt,{running=true}={}) {
-  dt=clamp(dt,0,.05);
-  state.elapsed+=dt;
-  if(state.passage) {
-    const p=state.passage;
-    p.time+=dt;
-    if(p.entering && p.time>=CROSS) {
-      enterScene(state,(state.selectedDoor ?? DOORS[state.scene]).destination,true);
-      state.passage={entering:false,time:p.time-CROSS};
-    } else if(!p.entering && p.time>=EXIT) {
-      state.passage=null;
-      if(state.manualDoors)state.doorTarget=false;
-    }
-    return;
-  }
-  const command=state.buffer ? acceptAction(state,input,dt) : input;
+function advanceMotion(state,input,command,dt,running) {
   let remaining=dt;
   if(state.jump || state.slide) {
     const update=state.jump ? updateJump : updateSlide;
@@ -192,6 +193,38 @@ export function advanceExploration(state,input,dt,{running=true}={}) {
       remaining-=t;
     }
   } else if(remaining>0) normalStep(state,command,remaining,running);
+}
+
+export function advanceExploration(state,input,dt,{running=true}={}) {
+  dt=clamp(dt,0,.05);
+  if(state.failed)return;
+  state.elapsed+=dt;
+  if(state.fall)return advanceFall(state,dt);
+  if(state.passage) {
+    const p=state.passage;
+    p.time+=dt;
+    if(p.entering && p.time>=CROSS) {
+      enterScene(state,(state.selectedDoor ?? DOORS[state.scene]).destination,true);
+      state.passage={entering:false,time:p.time-CROSS};
+    } else if(!p.entering && p.time>=EXIT) {
+      state.passage=null;
+      if(state.manualDoors)state.doorTarget=false;
+    }
+    return;
+  }
+  const command=state.buffer ? acceptAction(state,input,dt) : input;
+  if(state.wing && state.room?.surface==='lower' &&
+      nearGap(state.wing,getExplorationPose(state).x,state.room.runSpeed)) {
+    // Sample contact at the simulation rate. A low-refresh screen must not
+    // skip a failed landing and "recover" on the opposite edge.
+    let remaining=dt;
+    while(remaining>1e-9) {
+      const t=Math.min(remaining,1/240);
+      advanceMotion(state,input,command,t,running);
+      remaining-=t;
+      if(lostSupport(state,getExplorationPose(state)))return advanceFall(state,remaining);
+    }
+  } else advanceMotion(state,input,command,dt,running);
   const pose=getExplorationPose(state);
   const distance=Math.abs(state.centre-pose.x);
   if(state.manualDoors) {
@@ -205,7 +238,7 @@ export function advanceExploration(state,input,dt,{running=true}={}) {
   }
   state.door=clamp(state.door+(state.doorTarget?dt/.45:-dt/.52),0,1);
   if(state.corridor) {
-    const max=TUNNEL.width*state.scale-state.world.width;
+    const max=(state.wing?.tunnelWidth??TUNNEL.width)*state.scale-state.world.width;
     const target=clamp(pose.x-state.world.width/2,0,max);
     // Exact critically damped tracking: no spring overshoot at the ends.
     const delta=state.camera-target;
