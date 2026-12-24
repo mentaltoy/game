@@ -1,6 +1,20 @@
-# Interno 01 — prototipo di movimento V19
+# island
 
-Prototipo browser statico di un'avventura laterale per iPhone, con personaggio e scenario dipinti. «Interno 01» e il nome tecnico `painted-walk-study` sono provvisori: non sono il titolo definitivo del gioco. Il codice usa Canvas e moduli JavaScript, senza dipendenze di esecuzione esterne.
+[Gioca](https://isola-prototipo.vercel.app/) · [Parti dalla galleria](https://isola-prototipo.vercel.app/?start=tunnel) · [Guarda il parallasse](https://isola-prototipo.vercel.app/island-v20.mp4)
+
+Avventura a scorrimento laterale per iPhone, con ambienti e personaggio dipinti. Il nome **island** è provvisorio. La versione corrente è sempre all’indirizzo principale.
+
+## Su iPhone
+
+Apri [island](https://isola-prototipo.vercel.app/) in Safari e scegli **Condividi → Aggiungi alla schermata Home**. Lascia attivo **Apri come app web** se presente e tocca **Aggiungi**. [Guida Apple](https://support.apple.com/it-it/guide/iphone/iphea86e5236/ios).
+
+Apri l’icona con una connessione attiva e aspetta che appaia la stanza. Il primo caricamento richiede circa 35 MB. Se il dispositivo conserva la copia locale, puoi riaprire il gioco senza rete. Usa il telefono in orizzontale per giocare a schermo intero.
+
+Tieni premuta la metà destra o sinistra dello schermo per correre. Scorri verso l’alto per saltare in piano. Con **Cammina** passi alla camminata. Per attraversare la porta continua a premere nella direzione del passaggio. Su computer usa ← e →, Maiusc per camminare e Spazio per saltare.
+
+## V20
+
+La galleria ha tre piani di profondità. La preferenza di sistema per il movimento ridotto mantiene il dipinto originale. [Dipinti e misure](art/parallax-v20/README.md) · [Salto](art/jump-v19/README.md) · [Icona](art/icon-v20/island.png) · [Registro V20](releases/island-v20.json)
 
 ## Galleria di vetro e salto V19
 
@@ -10,7 +24,7 @@ Tieni premuta la metà destra dello schermo fino a superare le scale. La porta s
 
 Scorri verso l’alto per saltare in piano. Puoi farlo con lo stesso dito con cui corri. Da tastiera usa ← e → o A e D per muoverti, Maiusc per camminare e Spazio o ↑ per saltare. La V19 usa la falcata doppia in salita. Puoi provare anche i [gradini singoli](https://isola-prototipo.vercel.app/?v=19&passo=1).
 
-La V19 si attiva con `?v=19`. L'indirizzo senza parametri e i link V18 mantengono lo studio della scala. [Fondale e porta](art/tunnel-v19/README.md) · [Disegni del salto](art/jump-v19/README.md) · [Registro della prova](releases/tunnel-v19.json)
+La V19 si attiva con `?v=19`. I link V18 mantengono lo studio della scala. [Fondale e porta](art/tunnel-v19/README.md) · [Disegni del salto](art/jump-v19/README.md) · [Registro della prova](releases/tunnel-v19.json)
 
 ## Corsa sulle scale V18
 

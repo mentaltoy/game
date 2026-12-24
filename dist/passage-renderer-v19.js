@@ -1,3 +1,4 @@
+import {paintForest} from './parallax-v20.js?v=20';
 import {DOORS,TUNNEL,ease,passageShade} from './exploration-v19.js?v=19';
 
 // The steel panel slides behind its original painted jamb. The view on
@@ -54,8 +55,8 @@ function drawDoor(ctx,scene,images,amount) {
 
 // Broken highlights in the painted waterfall. The falling water is behind
 // the window, while a few beads of rain cling to the near plane of glass.
-function drawRainforest(ctx,time,offset) {
-  if(offset<1199 && offset+1320>1150) {
+function drawRainforest(ctx,time,offset,original) {
+  if(original && offset<1199 && offset+1320>1150) {
     ctx.save();
     ctx.lineCap='round';
     ctx.strokeStyle='#e7faef';
@@ -94,7 +95,9 @@ export function paintScene(ctx,state,images,animate=true) {
   if(state.scene==='lab')ctx.drawImage(images.lab,0,0);
   else {
     ctx.drawImage(images.tunnel,0,0,TUNNEL.width,TUNNEL.height);
-    if(animate)drawRainforest(ctx,state.elapsed,state.camera/state.scale);
+    const offset=state.camera/state.scale;
+    if(images.forest && animate)paintForest(ctx,images.forest,offset,state.elapsed);
+    if(animate)drawRainforest(ctx,state.elapsed,offset,!images.forest);
   }
   drawDoor(ctx,state.scene,images,state.door);
   ctx.restore();

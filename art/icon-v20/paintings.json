@@ -1,0 +1,28 @@
+[
+  {
+    "src": [
+      "../../dist/assets/tunnel-v19.png"
+    ],
+    "output": "island.png",
+    "generator": "ImageGen",
+    "prompt": "Create a single square 1:1 full-bleed painting, 1024 x 1024, for a premium adventure game app icon. Take the Pacific island from the attached hand-painted game art as the ONLY reference for style, colours and architecture. Step OUTSIDE the tunnel, come much closer to the enigmatic concrete research station on the cliff, and recompose that view as one bold unforgettable silhouette. No tunnel, no windows in the foreground, no frames.\n\nIn the centre of the composition a single lush, nearly vertical green jungle crag rising from the Pacific, topped by the research station from the reference. Strong, simple, sculptural dark brutalist silhouette with a broad low cantilevered concrete roof and a slightly off-centre squat square lookout tower. Two small rows of glowing amber windows. The whole structure occupies about half the image width. Behind this silhouette a great warm pale honey-gold disc of the low sun, partially hidden behind the station, glows into soft mist. A single bold ivory waterfall drops down the left face of the emerald cliff into a glimpse of turquoise ocean, like a bright stroke of paint. One dark curved tropical frond enters diagonally from the upper left corner. Hazy teal volcanic islands recede into the distance. A cinematic, mysterious sense of discovery, terrestrial, not fantasy. Large dramatic shapes and carefully grouped values first. Strong dark against light contrast. Filmic colour, moss-green foliage, golden mist, teal sea, charcoal green shadows, restrained texture. Same confident angular gouache brushwork and 1990s hand painted adventure atmosphere as the reference. Easily recognisable even at 32 x 32. Strong graphic read, avoid fussy details or clutter. Keep the entire station, sun and main waterfall inside the central 76% diameter circle of the square canvas, with expendable scenery flowing off all edges. Extend the opaque painting all the way to all four sharp square corners. No lettering, no typography or logos, no text, no humans or animals or dinosaurs, no interface, no separate backdrop, no mockup, no rounded corners, no border, no gradient outline, no bevel, no gloss, no drop shadow.",
+    "exports": [
+      {
+        "size": 180,
+        "path": "../../dist/icons/apple-touch-icon.png"
+      },
+      {
+        "size": 192,
+        "path": "../../dist/icons/island-192.png"
+      },
+      {
+        "size": 512,
+        "path": "../../dist/icons/island-512.png"
+      },
+      {
+        "size": 32,
+        "path": "../../dist/icons/island-32.png"
+      }
+    ]
+  }
+]

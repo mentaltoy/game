@@ -1,0 +1,27 @@
+{
+  "name": "island",
+  "short_name": "island",
+  "id": "/",
+  "lang": "it",
+  "description": "Esplora il laboratorio e la galleria di vetro nella foresta di un’isola del Pacifico.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#101615",
+  "theme_color": "#101615",
+  "icons": [
+    {
+      "src": "/icons/island-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/island-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -34,7 +34,7 @@ p { margin: 0; }
   flex-direction: column;
 }
 .masthead { min-height: 40px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.eyebrow { color: var(--muted); font-size: 10px; letter-spacing: .18em; line-height: 1.5; font-weight: 500; }
+.eyebrow { color: var(--text); font-size: 16px; letter-spacing: .075em; line-height: 1.5; font-weight: 500; }
 .scene-name { color: #bbc2b9; font-size: 11px; letter-spacing: .04em; line-height: 1.5; }
 .scene-name span { padding: 0 5px; color: var(--accent); }
 .scene-area { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
@@ -147,4 +147,56 @@ body.fullscreen .stage, body.is-fullscreen .stage, .experience:is(:fullscreen, :
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+}
+
+/* Home Screen on iOS, installed PWAs and the game's own immersive mode. */
+body.game-app { overscroll-behavior: none; }
+body.game-app #fullscreen { display: none; }
+@media (orientation: landscape) {
+  body.game-app .experience {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    height: 100dvh;
+    padding: 0;
+    position: relative;
+  }
+  body.game-app .experience .stage {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    box-shadow: none;
+  }
+  body.game-app .masthead, body.game-app .instructions { display: none; }
+  body.game-app .controls-bar {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+    display: block;
+    padding: 0;
+    pointer-events: none;
+  }
+  body.game-app #walk-mode {
+    position: absolute;
+    pointer-events: auto;
+    left: max(10px, env(safe-area-inset-left));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    height: 44px;
+    background: #101615a8;
+    border-color: #ede6cd26;
+    color: #ede6cd;
+  }
+  body.game-app #walk-mode[aria-pressed=true] {
+    color: #ffde9e;
+    background: #392f1ede;
+    border-color: #ffde9ea3;
+  }
+  body.game-app .movement-controls {
+    display: flex;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }

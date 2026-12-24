@@ -1,4 +1,18 @@
-# Interno 01 e galleria di vetro · V19, 23 dicembre 2026
+# island · V20, 24 dicembre 2026
+
+Il nome provvisorio del gioco è **island**, in minuscolo. Pubblicare la versione giocabile sempre sul [link principale](https://isola-prototipo.vercel.app/), senza parametri. Conservare il percorso di avvio dalla Home, l’icona e il comportamento a schermo intero in orizzontale. Mantenere i collegamenti storici espliciti quando possibile.
+
+## Regola visiva per tutto il gioco
+
+Quando la camera si muove e c’è vegetazione, comporre la scena con **due o tre piani dipinti di parallasse**. Le foglie più vicine scorrono più in fretta delle chiome, la foresta lontana più lentamente. Derivare gli spostamenti dalla stessa posizione della camera, così il movimento si arresta e si inverte con la scena. A camera fissa, come nel laboratorio, non introdurre scorrimenti artificiali. Rispettare la preferenza di movimento ridotto.
+
+Usare come punto di partenza [il modulo di parallasse](dist/parallax-v20.js) e le [tavole della galleria](art/parallax-v20/README.md). Tenere riflessi e dettagli animati sul piano della loro sorgente. Verificare che non compaiano bordi vuoti alle estremità e controllare che le strutture in primo piano nascondano il fondo correttamente.
+
+## Aggiornamenti web
+
+A ogni rilascio aggiornare il nome della cache di versione, gli URL delle risorse cambiate e gli elenchi in [sw.js](dist/sw.js). Usare nomi nuovi per i disegni sostituiti. Verificare avvio da Home, riapertura senza rete dopo il primo caricamento online e aggiornamento dopo la chiusura. Non interrompere una partita attiva. Per le verifiche di questa versione consultare il [registro V20](releases/island-v20.json).
+
+## Storico · Interno 01 e galleria di vetro · V19, 23 dicembre 2026
 
 La prova V19 aggiunge la porta automatica percorribile in entrambi i versi, la galleria panoramica e il salto in piano. Conservarla all’[indirizzo dedicato](https://isola-prototipo.vercel.app/?v=19) e mantenere le precedenti varianti V18. La doppia falcata è attiva nella prova. Il parametro `passo=1` consente di riprovare la scala singola.
 

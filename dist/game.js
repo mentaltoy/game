@@ -1,6 +1,7 @@
+import {prepareOffline} from './offline-v20.js?v=20';
 import {createExploration,advanceExploration,getExplorationPose,requestJump} from './exploration-v19.js?v=19';
 import {createJumpRenderer} from './jump-renderer-v19.js?v=19';
-import {createPassageRenderer,paintScene,paintShade} from './passage-renderer-v19.js?v=19';
+import {createPassageRenderer,paintScene,paintShade} from './passage-renderer-v19.js?v=20';
 import { createGroundLocomotion, updateGroundLocomotion, getGroundLocomotionPose } from './run-motion.js?v=16';
 import { createSpriteRenderer } from './sprite-renderer.js?v=8';
 import { attachScreenInput } from './screen-input.js?v=19';
@@ -26,7 +27,11 @@ const walkKeys = new Set();
 let walkMode = false;
 const studio = document.body.dataset.studio === 'true';
 const options = new URLSearchParams(window.location.search);
-const expanded = !studio && (options.get('v')==='19' || options.get('start')==='tunnel');
+const currentVersion = !studio && (!options.has('v') || options.get('v')==='20');
+const expanded = currentVersion || (!studio && (options.get('v')==='19' || options.get('start')==='tunnel'));
+const installed = !studio && (window.navigator?.standalone === true ||
+  window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
+if(installed)document.body.classList.add('game-app');
 const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let journey, jumpRenderer, passageRenderer, paintings;
 function currentPose() {
@@ -52,8 +57,12 @@ function resize() {
   canvas.width = Math.max(1, Math.round(bounds.width * ratio));
   canvas.height = Math.max(1, Math.round(bounds.height * ratio));
   if (!world) return;
-  const scale = Math.min(canvas.width / world.width, canvas.height / world.height);
-  view = { scale, x: (canvas.width - world.width * scale) / 2, y: (canvas.height - world.height * scale) / 2 };
+  // In landscape the installed game can use the decorative ceiling and
+  // floor as overscan. Keep the route, lamps and foreground within view.
+  const immersive=installed && canvas.width>canvas.height;
+  const scale = Math.min(canvas.width / world.width, canvas.height / (world.height * (immersive ? .79 : 1)));
+  const extraY = canvas.height - world.height * scale;
+  view = {scale, x:(canvas.width-world.width*scale)/2, y:extraY*(extraY<0 ? .62 : .5)};
   render();
 }
 
@@ -117,7 +126,7 @@ function render() {
   canvas.dataset.motion = pose.passage ? 'crossing' : pose.jumpPhase ? 'jumping' : pose.turn ? 'turning' : pose.settled ? 'idle' : pose.locomotion === 'run' ? 'running' : 'walking';
   canvas.dataset.turnProgress = pose.turn ? pose.turn.progress.toFixed(3) : '';
   canvas.dataset.facing = pose.facing === 1 ? 'right' : 'left';
-  canvas.dataset.revision = expanded?'19':'18';
+  canvas.dataset.revision = currentVersion?'20':expanded?'19':'18';
   canvas.dataset.stairRunning = String(!!pose.stairRunning);
   canvas.dataset.descentProgress = Number.isFinite(pose.descentProgress)?pose.descentProgress.toFixed(4):'';
   canvas.dataset.stairMode = pose.surface==='stairs'?pose.mode:'';
@@ -281,7 +290,8 @@ try {
     document.querySelector('.keyboard-hint').textContent=' · ← / → · Maiusc per camminare · Spazio per saltare';
     if(window.matchMedia('(pointer: coarse)').matches)document.querySelector('#hint').append(' · Scorri in alto per saltare');
   }
-  const [images,ascentFrames,transitionFrames,downFrames,stairRunFrames,extra] = await Promise.all([
+  if(currentVersion)await prepareOffline();
+  const [images,ascentFrames,transitionFrames,downFrames,stairRunFrames,extra,forest] = await Promise.all([
     Promise.all([
       'interior', 'walk-approved-v4', 'turn-painted-v4', 'walk-bridges-v4', 'walk-completion-v4',
       'walk-bridges-v5-arms', 'walk-completion-v5-arms', 'walk-start-v5-arms', 'device-hidden-v6',
@@ -296,6 +306,7 @@ try {
       return response.json();
     }),
     expanded ? Promise.all(['tunnel-v19','threshold-v19','jump-v19'].map(name=>loadImage('assets/'+name+'.png'))) : null,
+    currentVersion ? Promise.all(['valley','canopy','fronds'].map(name=>loadImage('assets/'+name+'-v20.webp'))) : null,
   ]);
   const [room,walkImage,turnImage,bridgeImage,extraImage,armBridgeImage,armExtraImage,armStartImage,
     devicePatchAtlas,runImage,runPatch,transitionImage,transitionDevicePatchAtlas,
@@ -311,7 +322,7 @@ try {
   const roomOptions={ world, x:world.width*(onLanding ? .715 : .354), facing:onLanding?-1:1,
     height:world.characterHeight, speed:160, runStride, runSpeed, supportLockedAscent:true, supportLockedDescent:true, runStairs:true, doubleAscent };
   if(expanded) {
-    paintings={lab:room,tunnel:extra[0]};
+    paintings={lab:room,tunnel:extra[0],forest};
     passageRenderer=createPassageRenderer(extra[1]);
     jumpRenderer=createJumpRenderer({atlas:extra[2],devicePatchAtlas:runPatch});
     journey=createExploration(roomOptions,{start:options.get('start')});
